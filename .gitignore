@@ -1,0 +1,9 @@
+node_modules/
+dist/
+tmp/
+.astro/
+*.tgz
+.env*
+.DS_Store
+*.log
+*.tsbuildinfo

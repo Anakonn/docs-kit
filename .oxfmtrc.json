@@ -1,0 +1,13 @@
+{
+  "singleQuote": true,
+  "printWidth": 105,
+  "ignorePatterns": [
+    "**/dist/**",
+    "tmp/**",
+    "pnpm-lock.yaml",
+    "**/schemas/**",
+    "examples/**",
+    "fixtures/**",
+    "**/templates/**"
+  ]
+}

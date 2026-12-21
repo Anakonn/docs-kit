@@ -1,0 +1,65 @@
+// Bridge for the matching renderer. Keep the public snapshot API framework-free.
+import type { Root } from 'mdast';
+import type { Input, Snapshot, Document } from './types.js';
+import { scan } from './tree.js';
+import { Invalid } from './rules.js';
+
+export {
+  compare,
+  rootOf,
+  menuUrl,
+  sortDiagnostics,
+  MiB,
+  documentPattern,
+  assetPattern,
+} from './rules.js';
+
+export function pageBase(service: string, target: Input['target']) {
+  return (target.audience === 'internal' ? '/' : '/' + target.locale + '/') + service + '/';
+}
+
+export function pageUrl(snapshot: Snapshot, doc: Document) {
+  return pageBase(snapshot.service, snapshot.target) + (doc.slug ? doc.slug + '/' : '');
+}
+
+export function assetUrl(asset: Snapshot['assets'][number]) {
+  return (
+    '/doc-assets/' +
+    asset.sha256 +
+    '.' +
+    asset.path
+      .split('.')
+      .at(-1)!
+      .replace(/^jpeg$/, 'jpg')
+  );
+}
+
+export function prepareTree(tree: Root, doc: Document, snapshot: Snapshot, policy: Input['policy']) {
+  scan(tree, doc.path, { target: snapshot.target, policy }, (node, ref) => {
+    const hash = ref.anchor ? '#' + ref.anchor : '';
+    if (ref.kind === 'repository') {
+      // Never expose the original repository file, even as an absolute URL.
+      Object.assign(node, { type: 'text', value: ref.path + hash });
+      Reflect.deleteProperty(node, 'children');
+      Reflect.deleteProperty(node, 'url');
+      Reflect.deleteProperty(node, 'title');
+    } else if (ref.kind === 'asset') {
+      const asset = snapshot.assets.find((a) => a.path === ref.path);
+      if (!asset) throw new Invalid('asset/invalid', 'Asset not selected.');
+      node.url = assetUrl(asset);
+    } else {
+      const page = snapshot.documents.find((d) => d.path === ref.path);
+      if (!page) throw new Invalid('link/broken', 'Page not selected.');
+      node.url = (node.url.startsWith('#') ? '' : pageUrl(snapshot, page)) + hash;
+    }
+  });
+  if (doc.tags.length)
+    tree.children.push({
+      type: 'paragraph',
+      data: { hProperties: { className: ['docs-kit-tags'] } },
+      children: doc.tags.flatMap((tag) => [
+        { type: 'inlineCode' as const, value: tag },
+        { type: 'text' as const, value: ' ' },
+      ]),
+    });
+}

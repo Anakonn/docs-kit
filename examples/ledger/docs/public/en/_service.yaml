@@ -1,0 +1,5 @@
+name: Ledger
+alias: Ledger
+icon: book
+description: Review your transactions.
+groups: [{ id: guides, label: Guides, order: 10 }]

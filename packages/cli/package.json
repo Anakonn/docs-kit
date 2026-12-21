@@ -1,0 +1,55 @@
+{
+  "name": "@anakonn/docs-cli",
+  "version": "0.1.0",
+  "description": "Write, check and preview local Markdown and restricted MDX with Astro and Starlight.",
+  "keywords": [
+    "documentation",
+    "markdown",
+    "mdx",
+    "starlight"
+  ],
+  "homepage": "https://github.com/Anakonn/docs-kit#readme",
+  "bugs": "https://github.com/Anakonn/docs-kit/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Anakonn/docs-kit.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "docs-kit": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "type": "module",
+  "exports": {},
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@anakonn/docs-core": "workspace:*",
+    "@astrojs/markdown-remark": "7.4.0",
+    "@astrojs/mdx": "8.2.1",
+    "@astrojs/starlight": "0.43.4",
+    "ajv": "8.20.0",
+    "astro": "7.5.3",
+    "jsonc-parser": "3.3.1",
+    "pagefind": "1.6.0",
+    "parse5": "8.1.1",
+    "sharp": "0.35.6",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "rolldown": "1.5.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  },
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  }
+}

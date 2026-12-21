@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "preset": "library",
+  "entry": ["src/cli.ts", "src/renderer.ts", "src/worker.ts"],
+  "supportEntry": ["test/**/*.mjs"],
+  "include": ["src/**/*.ts", "test/**/*.mjs"],
+  "lint": {
+    "typeAware": true
+  },
+  "format": {
+    "singleQuote": true,
+    "trailingComma": "all",
+    "printWidth": 105
+  }
+}

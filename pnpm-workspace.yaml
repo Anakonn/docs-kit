@@ -1,0 +1,39 @@
+packages:
+  - packages/*
+allowBuilds:
+  '@ast-grep/cli': false
+  fallow: false
+  sharp: false
+minimumReleaseAgeExclude:
+  - '@astrojs/internal-helpers@0.14.1'
+  - '@astrojs/markdown-satteri@0.5.1'
+  - '@astrojs/runtime@0.1.5'
+  - '@astrojs/starlight@0.43.4'
+  - '@astrojs/vite-plugin-astro@0.1.8'
+  - '@oxfmt/binding-android-arm-eabi@0.84.0'
+  - '@oxfmt/binding-android-arm64@0.84.0'
+  - '@oxfmt/binding-darwin-arm64@0.84.0'
+  - '@oxfmt/binding-darwin-x64@0.84.0'
+  - '@oxfmt/binding-freebsd-x64@0.84.0'
+  - '@oxfmt/binding-linux-arm-gnueabihf@0.84.0'
+  - '@oxfmt/binding-linux-arm-musleabihf@0.84.0'
+  - '@oxfmt/binding-linux-arm64-gnu@0.84.0'
+  - '@oxfmt/binding-linux-arm64-musl@0.84.0'
+  - '@oxfmt/binding-linux-ppc64-gnu@0.84.0'
+  - '@oxfmt/binding-linux-riscv64-gnu@0.84.0'
+  - '@oxfmt/binding-linux-riscv64-musl@0.84.0'
+  - '@oxfmt/binding-linux-s390x-gnu@0.84.0'
+  - '@oxfmt/binding-linux-x64-gnu@0.84.0'
+  - '@oxfmt/binding-linux-x64-musl@0.84.0'
+  - '@oxfmt/binding-openharmony-arm64@0.84.0'
+  - '@oxfmt/binding-win32-arm64-msvc@0.84.0'
+  - '@oxfmt/binding-win32-ia32-msvc@0.84.0'
+  - '@oxfmt/binding-win32-x64-msvc@0.84.0'
+  - astro@7.5.3
+  - oxfmt@0.84.0
+  - quality-kit@0.1.1
+  - '@astrojs/mdx@8.2.1'
+# Starlight 0.43 uses markdown-satteri 0.4 internally. Its optional MDX
+# integration must use that peer line. The renderer registers its own 8.2.
+overrides:
+  '@astrojs/starlight@0.43.4>@astrojs/mdx': 8.1.6

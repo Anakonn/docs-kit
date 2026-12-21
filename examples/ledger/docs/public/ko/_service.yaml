@@ -1,0 +1,5 @@
+name: 원장
+alias: Ledger
+icon: book
+description: 거래 내역을 확인하세요.
+groups: [{ id: guides, label: 가이드, order: 10 }]

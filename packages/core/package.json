@@ -1,0 +1,58 @@
+{
+  "name": "@anakonn/docs-core",
+  "version": "0.1.0",
+  "description": "Validate a service documentation tree and select a publishable snapshot.",
+  "keywords": [
+    "documentation",
+    "markdown",
+    "mdx",
+    "starlight"
+  ],
+  "homepage": "https://github.com/Anakonn/docs-kit#readme",
+  "bugs": "https://github.com/Anakonn/docs-kit/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Anakonn/docs-kit.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./config.schema.json": "./schemas/config-v1.schema.json",
+    "./report.schema.json": "./schemas/report-v1.schema.json",
+    "./compiler": {
+      "types": "./dist/compiler.d.ts",
+      "default": "./dist/compiler.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "github-slugger": "2.0.0",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "mdast-util-mdx": "3.0.0",
+    "mdast-util-to-string": "4.0.0",
+    "micromark-extension-gfm": "3.0.0",
+    "micromark-extension-mdxjs": "3.0.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  }
+}

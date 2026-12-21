@@ -1,0 +1,9 @@
+.docs-kit-tags {
+  border-top: 1px solid var(--sl-color-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-top: 1rem;
+}
+.docs-kit-tags > code { border-radius: .3rem; }
+.docs-kit-tags > code::before { content: '#'; opacity: .7; }

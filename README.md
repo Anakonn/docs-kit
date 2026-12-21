@@ -1,0 +1,64 @@
+# Docs Kit
+
+Write Markdown and restricted MDX next to the code they describe. Check every source file, review drafts in a local browser, then test a searchable static build of the published pages.
+
+[한국어 시작하기](docs/ko.md) · [Authoring rules](docs/content.md) · [CLI reference](docs/cli.md) · [Ledger example](examples/ledger) · [Changelog](CHANGELOG.md)
+
+| Package                               | Purpose                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| [`@anakonn/docs-cli`](packages/cli)   | The `docs-kit` executable, local templates, Astro, Starlight and Pagefind |
+| [`@anakonn/docs-core`](packages/core) | ESM validation and content selection without the site renderer            |
+
+Both packages use the same version. The CLI pins core exactly. Use the latest patch of Node.js 24 or 26 on Linux x64 or macOS arm64. You can install with npm, pnpm or Bun. The executable runs on Node.js even in a Bun project.
+
+## Try the example from source
+
+These commands work before the first npm release. Use pnpm 12.30.1 from the workspace manifest.
+
+```sh
+git clone https://github.com/Anakonn/docs-kit.git
+cd docs-kit
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run build
+node packages/cli/dist/cli.js check --root examples/ledger --all
+node packages/cli/dist/cli.js build --root examples/ledger --audience public
+node packages/cli/dist/cli.js preview --root examples/ledger --audience public
+```
+
+Open [the English public example](http://127.0.0.1:4323/en/ledger/) and search for `englishrefund`. The Korean public edition has no refund page. The internal edition includes an MDX guide, an external reference and a draft you can view with `dev --drafts`.
+
+```sh
+node packages/cli/dist/cli.js preview stop --root examples/ledger --audience public
+node packages/cli/dist/cli.js dev --root examples/ledger --drafts
+node packages/cli/dist/cli.js dev stop --root examples/ledger
+```
+
+## Use in a service repository
+
+After the 0.1.0 release is available on npm, install one development dependency. Add `/tmp/` to the repository's `.gitignore`.
+
+```sh
+pnpm add -D -E @anakonn/docs-cli@0.1.0
+pnpm exec docs-kit init --service ledger --name Ledger --locale en
+pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
+pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"
+pnpm exec docs-kit check --all --max-warnings 0
+pnpm exec docs-kit dev --drafts
+```
+
+Edit `docs/internal/guides/refund.mdx`. Once the page is ready, set `draft: false`, run `docs-kit build` and open `docs-kit preview` to check the menu, attachments and search results. Use `docs-kit dev stop` and `docs-kit preview stop` to shut down the servers.
+
+A service can have one internal locale and several independent public locales. Each has a published index, its own [menu](examples/ledger/docs/internal/_service.yaml) and its own attachments. [Configure the audiences](examples/ledger/docs-kit.config.json) before adding their source trees. `check --all` checks all declared targets and catches stray sources.
+
+The servers bind only to `127.0.0.1`. With dependencies installed, the authoring flow works offline. The CLI reads the selected repository and stages one target at a time under `tmp/docs-kit/`. Deployment, authentication and collecting other repositories belong to the consuming site.
+
+## Library and CI
+
+- [Core usage and types](packages/core/README.md) cover the in-memory `validateSource` and `selectContent` APIs. Snapshots include source text. Treat them as sensitive whenever the input is private.
+- [Config schema](packages/core/schemas/config-v1.schema.json) and [CLI report schema](packages/core/schemas/report-v1.schema.json) use JSON Schema 2020-12. Use `docs-kit check --all --reporter github` for file annotations.
+- Run `pnpm run build`, `pnpm run quality` and `pnpm test` for a local check. `pnpm run pack:all` produces two archives and a SHA-512 manifest under `tmp/packages/`. `pnpm run smoke` installs the archives in three fresh projects using a temporary loopback registry. Installation of third-party dependencies needs registry access.
+- See [release verification](docs/releasing.md) for the platform matrix, archive checks and publishing sequence.
+
+## License
+
+[MIT](LICENSE). Third-party dependencies retain their own licenses. See the notices for [core](packages/core/NOTICE.md) and [CLI](packages/cli/NOTICE.md).

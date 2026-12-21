@@ -1,0 +1,41 @@
+---
+title: Component gallery
+sidebar: { group: guides }
+tags: [components, gallerytag]
+---
+
+import { Aside, Badge, Steps, Tabs, TabItem, Icon, Card, CardGrid, LinkButton, Code, FileTree, LinkCard } from '@astrojs/starlight/components';
+
+## Example
+
+<Aside type="tip" title="Hint">
+  Check the URL.
+</Aside>
+
+<Badge text="Stable" variant="success" />
+
+<Icon name="star" label="Star" />
+
+<Steps>
+1. Choose an entry.
+2. Submit.
+</Steps>
+
+<Tabs>
+  <TabItem label="One">First</TabItem>
+  <TabItem label="Two">Second</TabItem>
+</Tabs>
+
+<CardGrid>
+  <Card title="Ledger" icon="star">A guide.</Card>
+  <LinkCard title="Reference" href="https://example.org/reference" description="Read the reference." />
+</CardGrid>
+
+<FileTree>
+- docs/
+  - index.md
+</FileTree>
+
+<LinkButton href="#example" variant="secondary">Go up</LinkButton>
+
+<Code code="const total = 1" lang="js" title="total.js" />

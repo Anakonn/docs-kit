@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "service": "ledger",
+  "internal": {
+    "locale": "ko",
+    "allowedLinks": ["https://example.org/reference"],
+    "repositoryFiles": ["README.md"]
+  },
+  "public": { "defaultLocale": "en", "locales": ["en", "ko"] }
+}

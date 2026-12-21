@@ -1,0 +1,13 @@
+name: 원장 운영
+alias: Ledger
+icon: book
+description: 원장 관리자를 위한 운영 절차입니다.
+groups:
+  - { id: guides, label: 가이드, order: 10 }
+  - { id: reference, label: 참고 자료, order: 20 }
+links:
+  - group: reference
+    label: API 안내
+    description: 요청과 응답 예제를 확인합니다.
+    url: https://example.org/reference
+    order: 10

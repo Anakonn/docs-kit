@@ -1,0 +1,112 @@
+name: Publish to npm
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: publish-docs-kit
+  queue: max
+
+jobs:
+  validate:
+    # The first registration of both names is a separate manual release.
+    if: github.repository == 'Anakonn/docs-kit' && github.event.created && !github.event.deleted && github.ref_name != 'v0.1.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a stable tag matching both packages on main
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          for pkg in core cli; do
+            jq -e --arg tag "$GITHUB_REF_NAME" --arg pkg "$pkg" '
+              .name == ("@anakonn/docs-" + $pkg) and .private != true and
+              .publishConfig.access == "public" and ("v" + .version) == $tag
+            ' "packages/$pkg/package.json"
+          done
+
+  verify:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-kit-packages
+          digest-mismatch: error
+      - name: Check both archives before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for pkg in core cli; do
+            file="anakonn-docs-$pkg-$version.tgz"
+            name="@anakonn/docs-$pkg"
+            hash="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            jq -e --arg name "$name" --arg version "$version" --arg hash "$hash" '
+              any(.[]; .name == $name and .version == $version and .integrity == $hash)
+            ' manifest.json
+            tar -xOf "$file" package/package.json | jq -e --arg version "$version" --arg name "$name" '
+              .name == $name and .version == $version and .publishConfig.access == "public" and
+              .repository.url == "git+https://github.com/Anakonn/docs-kit.git" and
+              ($name == "@anakonn/docs-core" or .dependencies["@anakonn/docs-core"] == $version)'
+          done
+      - name: Publish core then CLI and verify integrity and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for pkg in core cli; do
+            file="anakonn-docs-$pkg-$version.tgz"
+            hash="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            url="https://registry.npmjs.org/@anakonn%2fdocs-$pkg/$version"
+            status=$(curl -sS --retry 3 -o package-info.json -w '%{http_code}' "$url")
+            case "$status" in
+              404) npm publish "./$file" --registry=https://registry.npmjs.org/ --access public --ignore-scripts --provenance ;;
+              200) jq -e --arg hash "$hash" '.dist.integrity == $hash' package-info.json ;;
+              *) echo "Unexpected registry status $status" >&2; exit 1 ;;
+            esac
+            curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 4 "$url" -o package-info.json
+            jq -e --arg hash "$hash" '.dist.integrity == $hash and .dist.attestations.provenance.predicateType != null' package-info.json
+          done
+
+  install:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install from the public registry without publishing permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          echo '{"private":true,"type":"module"}' > "$dir/package.json"
+          version="${GITHUB_REF_NAME#v}"
+          npm install --prefix "$dir" --ignore-scripts --save-exact "@anakonn/docs-cli@$version"
+          bash scripts/offline.sh node scripts/verify-install.mjs "$dir" "$version"

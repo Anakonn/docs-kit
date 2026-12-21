@@ -1,0 +1,63 @@
+name: Verify
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.os == 'macos-26' && 60 || 25 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Check the runtime
+        run: |
+          node -p 'process.version+" "+process.platform+" "+process.arch'
+          node -e 'if (!["linux-x64","darwin-arm64"].includes(process.platform+"-"+process.arch)) process.exit(1)'
+          npm --version
+          pnpm --version
+          bun --version
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build
+      - run: pnpm run quality
+      - name: Test with only loopback networking
+        if: runner.os == 'Linux'
+        run: bash scripts/offline.sh node --test packages/*/test/*.test.mjs
+      - name: Test
+        if: runner.os == 'macOS'
+        run: pnpm test
+      - name: Check archives and install with all three package managers
+        env:
+          DOCS_KIT_OFFLINE_TEST: ${{ runner.os == 'Linux' && '1' || '0' }}
+        run: |
+          node scripts/pack.mjs
+          node scripts/smoke.mjs
+      - name: Save the tested archives and manifest
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-kit-packages
+          path: tmp/packages/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
