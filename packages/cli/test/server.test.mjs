@@ -3,7 +3,7 @@ import { appendFileSync, readFileSync, rmSync, symlinkSync, writeFileSync } from
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { invoke, run, workspace, port, target } from './helpers.mjs';
+import { invoke, run, workspace, port, target, rebuild } from './helpers.mjs';
 
 async function until(url, predicate) {
   const end = Date.now() + 60000;
@@ -61,7 +61,7 @@ test('server ownership, loopback handling, independent builds and recovery after
   await until(dev, (s) => s.notice.includes('path/invalid'));
   rmSync(link);
   await until(dev, (s) => !s.notice);
-  invoke(root, ['build']);
+  await rebuild(root);
   await until(url, (s) => !s.notice);
   assert.match(await html(url), /newrevision/);
   assert.deepEqual(invoke(root, ['preview', 'status']).diagnostics, []);

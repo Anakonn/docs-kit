@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
@@ -21,7 +22,17 @@ export function run(root, args) {
 }
 
 export function invoke(root, args, code = 0) {
-  const { stderr, stdout, status, error } = run(root, [...args, '--json']);
+  return validate(root, args, code, run(root, [...args, '--json']));
+}
+
+// Never block an HTTP client while waiting for a slow, concurrent rebuild.
+// Its keep-alive pool needs to process remote socket closures as they arrive.
+export async function rebuild(root) {
+  const args = ['build', '--json', '--root', root];
+  const result = await promisify(execFile)(process.execPath, [bin, ...args], { timeout: 120000 });
+  return validate(root, args, 0, { ...result, status: 0 });
+}
+function validate(root, args, code, { stderr, stdout, status, error }) {
   assert.ifError(error);
   assert.equal(stderr, '');
   assert.equal(status, code, JSON.stringify(args) + ' ' + stdout);
