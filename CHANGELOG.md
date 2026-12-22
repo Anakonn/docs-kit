@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Read public service trees at a single revision for the languages selected by the site.
+- Build separate Starlight sites per locale with shared categories, localized navigation, published translation links and independent Pagefind indexes.
+- Check language boundaries, private source markers, localized assets and document links before publication. The internal site configuration still requires one locale.
+
 ## 0.2.1
 
 - Reject leftover Pagefind files when the site has no searchable pages. Exercise this case in an installed Starlight project.

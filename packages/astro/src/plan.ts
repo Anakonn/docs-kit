@@ -9,7 +9,7 @@ import { addSource, byIssue, type Builder } from './source.js';
 import { checkSite } from './config.js';
 import { navigation } from './navigation.js';
 import { canonical, docSlug, issue, safePath, contentDir } from './util.js';
-import type { LocalSite, SiteConfig, SitePlan } from './types.js';
+import type { LocalSite, SiteConfig, SitePlan, LocaleConfig } from './types.js';
 
 function reservation(local: LocalSite, issues: SiteIssue[]) {
   const occupied = new Map<string, string>();
@@ -64,7 +64,7 @@ function addLocal(ctx: Builder, local: LocalSite) {
       searchable: page.searchable !== false,
       home: false,
       tags: [],
-      group: '',
+      group: page.group ?? '',
     });
   }
   addLocalFiles(ctx, local);
@@ -112,6 +112,14 @@ export function prepareSite(
 ): SiteResult<SitePlan> {
   const checked = checkSite(config);
   if (!checked.ok) return checked;
+  return assemble(config, local, bundles);
+}
+
+export function assemble(
+  config: SiteConfig | LocaleConfig,
+  local: LocalSite,
+  bundles: readonly SourceBundle[],
+): SiteResult<SitePlan> {
   const byId = new Map(bundles.map((b) => [b.pin.id, b]));
   if (
     byId.size !== bundles.length ||
@@ -136,12 +144,13 @@ export function prepareSite(
   for (const source of config.sources) addSource(ctx, source, byId.get(source.id)!);
   for (const key of hidden)
     issues.push(issue('plan', 'policy/stale-hidden', 'Review renamed or removed hidden source: ' + key));
-  plan.catalog.navigation = navigation(
-    config,
-    plan.catalog.pages,
-    plan.sources,
-    local.pages.map((p) => p.route),
-    issues,
-  );
+  if (config.audience === 'internal')
+    plan.catalog.navigation = navigation(
+      config,
+      plan.catalog.pages,
+      plan.sources,
+      local.pages.map((p) => p.route),
+      issues,
+    );
   return issues.length ? { ok: false, diagnostics: issues.sort(byIssue) } : success(plan);
 }

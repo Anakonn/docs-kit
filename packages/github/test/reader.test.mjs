@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { githubReader, resolveSources, readSources } from '../dist/index.js';
+import { githubReader, resolveSources, readPublicSources, readSources } from '../dist/index.js';
 
 const source = { id: 'ledger', repository: 'Example/ledger', repositoryId: 42 };
 const other = { id: 'invoice', repository: 'Example/invoice', repositoryId: 43 };
@@ -13,7 +13,7 @@ const scope = {
 const hash = (digit) => digit.repeat(40);
 const pin = { ...source, commitSha: hash('a'), treeSha: hash('b') };
 const signal = new AbortController().signal;
-function fixture() {
+function fixture(multilingual = false) {
   const files = new Map(),
     blobs = new Map(),
     trees = new Map();
@@ -37,6 +37,7 @@ function fixture() {
   const config = {
     schemaVersion: 1,
     service: 'ledger',
+    ...(multilingual ? { public: { locales: ['en', 'ko'], defaultLocale: 'en' } } : {}),
     internal: { locale: 'en', repositoryFiles: ['README.md'] },
   };
   const docs = tree('internal', 'd', [
@@ -48,11 +49,22 @@ function fixture() {
     tree('assets', 'e', [blob('file.pdf', '%PDF-1.7\nsample\n%%EOF'), blob('ignored.pdf', 'unused')]),
     blob('.gitkeep', ''),
   ]);
+  const languages = multilingual
+    ? ['en', 'ko'].map((l, i) =>
+        tree(l, i ? '1' : '2', [
+          blob(
+            '_service.yaml',
+            'name: Guide\nalias: Demo\nicon: book\ndescription: Help\ngroups: [{id: basics, label: Help, order: 1}]',
+          ),
+          blob('index.md', '---\ntitle: ' + l + '\nsidebar: {group: basics}\n---\n\n' + l + ' help'),
+        ]),
+      )
+    : [blob('hidden.md', 'not imported')];
   tree('root', 'b', [
     blob('docs-kit.config.json', JSON.stringify(config)),
     blob('README.md', 'root'),
     blob('package.json', 'private'),
-    tree('docs', 'c', [docs, tree('public', 'f', [blob('hidden.md', 'not imported')])]),
+    tree('docs', 'c', [docs, tree('public', 'f', languages)]),
   ]);
   const transport = async (url, opts) => {
     assert.equal(opts.method, 'GET');
@@ -202,4 +214,23 @@ test('HTTP limits, cancellation, transient retries and error redaction', async (
   denied(await resolveSources([source], scope, reader, stop));
   denied(await readSources([pin], scope, reader, stop));
   assert.equal(tries, 3);
+});
+
+test('public reads stay pinned and never request an internal or unselected language tree', async () => {
+  const { reader, calls, files } = fixture(true);
+  const read = (langs) => readPublicSources([pin], scope, reader, langs, signal);
+  for (const langs of [[], ['../internal'], ['en', 'en']]) denied(await read(langs));
+  assert.equal(calls.length, 0);
+  const [en] = accepted(await read(['en']));
+  assert.equal(en.files.size, 2);
+  assert(!JSON.parse(Buffer.from(en.configBytes)).internal);
+  assert.deepEqual(en.existingRootFiles, []);
+  assert(!calls.includes('/git/trees/' + hash('1')));
+  const [both] = accepted(await read(['en', 'ko']));
+  assert.equal(both.files.size, 4);
+  assert(both.files.has('docs/public/ko/index.md'));
+  assert(!calls.includes('/git/trees/' + hash('d')));
+  assert(!calls.includes('/git/blobs/' + files.get('README.md').sha));
+  denied(await read(['fr']));
+  denied(await readPublicSources([pin], scope, fixture().reader, ['en']));
 });

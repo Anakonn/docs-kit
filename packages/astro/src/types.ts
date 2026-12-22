@@ -35,6 +35,7 @@ export type LocalPage = {
   order?: number;
   draft?: boolean;
   searchable?: boolean;
+  group?: string;
 };
 export type LocalSite = {
   files: ReadonlyMap<string, Uint8Array>;
@@ -80,7 +81,8 @@ export type RenderSource = {
   routes: Record<string, string>;
 };
 export type SitePlan = {
-  config: SiteConfig;
+  config: SiteConfig | LocaleConfig;
+  publication?: Publication;
   catalog: Catalog;
   sources: RenderSource[];
   files: Map<string, Uint8Array>;
@@ -93,6 +95,7 @@ export type Stage = { root: string; catalog: Catalog; routes: string[] };
 export type Workspace = { root: string };
 export type BuildOutput = {
   root: string;
+  forbiddenText?: readonly string[];
   search?: (term: string) => Promise<readonly string[]>;
   queries?: Readonly<Record<string, readonly string[]>>;
 };
@@ -107,3 +110,35 @@ export type Receipt = {
   catalogDigest: string;
   assetDigest: string;
 };
+
+export type PublicSource = Omit<SourceConfig, 'repositoryFiles' | 'basePath' | 'overrides' | 'homePath'>;
+export type Category = { id: string; order: number; labels: Record<string, string> };
+export type PublicSiteConfig = {
+  schemaVersion: 1;
+  product: string;
+  audience: 'public';
+  defaultLocale: string;
+  locales: string[];
+  categories: Category[];
+  sources: PublicSource[];
+  hidden?: { source: string; slug: string; locale: string }[];
+  navigation?:
+    | { mode: 'automatic' }
+    | {
+        mode: 'manual' | 'hybrid';
+        items: ({ type: 'category'; category: string } | { type: 'page'; path: string })[];
+      };
+};
+export type LocaleConfig = Omit<SiteConfig, 'audience' | 'navigation'> & {
+  audience: 'public';
+  categories: Category[];
+};
+export type Publication = {
+  locale: string;
+  defaultLocale: string;
+  locales: readonly string[];
+  base: string;
+  // Relative route to published equivalents only. No missing slugs, origins or pins.
+  translations: Record<string, Record<string, string>>;
+};
+export type PublicSite = { defaultLocale: string; plans: SitePlan[] };

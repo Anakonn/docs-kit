@@ -5,7 +5,7 @@ Author, validate and preview Markdown and restricted MDX in one repository. Node
 Install the CLI as a development dependency. It brings in the exact matching release of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core).
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.2.1
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.0
 npx docs-kit init --service ledger --name Ledger --locale en --write
 npx docs-kit new guides/refunds.mdx --group guides --title "Refunds"
 npx docs-kit check --all

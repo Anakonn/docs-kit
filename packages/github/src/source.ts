@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { validateSource, type Input } from '@anakonn/docs-core';
-import { assetPattern, documentPattern, MiB } from '@anakonn/docs-core/compiler';
+import { assetPattern, documentPattern, MiB, rootOf } from '@anakonn/docs-core/compiler';
 import {
   authorConfig,
   parseJSON,
@@ -70,7 +70,8 @@ function gitObjects(pin: Pin, reader: GitReader, signal: AbortSignal) {
   return { tree, blob };
 }
 
-async function listFiles(git: ReturnType<typeof gitObjects>, start: string) {
+type Git = ReturnType<typeof gitObjects>;
+async function listFiles(git: Git, start: string, root: string) {
   const assets = new Map<string, Entry>();
   const files = new Map<string, Uint8Array>();
   let count = 0,
@@ -78,7 +79,7 @@ async function listFiles(git: ReturnType<typeof gitObjects>, start: string) {
   async function visit(sha: string, base: string) {
     for (const e of (await git.tree(sha)).values()) {
       const path = base + e.path;
-      const full = 'docs/internal/' + path;
+      const full = root + '/' + path;
       requireValue(full.length <= 255);
       if (e.type === 'tree') {
         requireValue(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.path));
@@ -104,26 +105,15 @@ async function listFiles(git: ReturnType<typeof gitObjects>, start: string) {
   return { assets, files };
 }
 
-export async function readOne(
+async function readTarget(
+  git: Git,
   pin: Pin,
-  reader: GitReader,
-  signal: AbortSignal,
-): Promise<SiteResult<SourceBundle>> {
-  const git = gitObjects(pin, reader, signal);
-  const root = await git.tree(pin.treeSha);
-  const configBytes = await git.blob(root.get('docs-kit.config.json'), MiB);
-  const cfg = authorConfig(parseJSON(configBytes));
-  requireValue(cfg.service === pin.id && cfg.internal);
-  const existingRootFiles = cfg.internal.repositoryFiles ?? [];
-  for (const path of existingRootFiles) requireValue(regular(root.get(path)));
-  const docs = await git.tree(directory(root.get('docs')));
-  const { assets, files } = await listFiles(git, directory(docs.get('internal')));
-  const input: Input = {
-    service: pin.id,
-    target: { audience: 'internal', locale: cfg.internal.locale },
-    files,
-    policy: { allowedLinks: cfg.internal.allowedLinks ?? [], repositoryFiles: existingRootFiles },
-  };
+  sha: string,
+  target: Input['target'],
+  policy: Input['policy'],
+): Promise<SiteResult<Map<string, Uint8Array>>> {
+  const { assets, files } = await listFiles(git, sha, rootOf(target));
+  const input: Input = { service: pin.id, target, files, policy };
   const paths = attachmentPaths(input);
   if (!paths.ok) return paths;
   let total = 0;
@@ -140,5 +130,54 @@ export async function readOne(
       ok: false,
       diagnostics: validation.diagnostics.map((d) => ({ ...d, stage: 'validate', source: pin.id })),
     };
-  return success({ pin: { ...pin }, configBytes, existingRootFiles, files });
+  return success(files);
+}
+
+export async function readOne(
+  pin: Pin,
+  reader: GitReader,
+  signal: AbortSignal,
+  locales?: readonly string[],
+): Promise<SiteResult<SourceBundle>> {
+  const git = gitObjects(pin, reader, signal);
+  const root = await git.tree(pin.treeSha);
+  const configBytes = await git.blob(root.get('docs-kit.config.json'), MiB);
+  const cfg = authorConfig(parseJSON(configBytes));
+  requireValue(cfg.service === pin.id);
+  const docs = await git.tree(directory(root.get('docs')));
+  if (locales) {
+    requireValue(cfg.public);
+    const languages = await git.tree(directory(docs.get('public')));
+    const files = new Map<string, Uint8Array>();
+    for (const locale of locales) {
+      if (!cfg.public.locales.includes(locale)) continue;
+      const target = { audience: 'public' as const, locale };
+      const data = await readTarget(git, pin, directory(languages.get(locale)), target, {
+        allowedLinks: cfg.public.allowedLinks ?? [],
+        repositoryFiles: [],
+      });
+      if (!data.ok) return data;
+      for (const [name, bytes] of data.value) files.set(name, bytes);
+    }
+    requireValue(files.size);
+    const safe = { schemaVersion: 1, service: cfg.service, public: cfg.public };
+    return success({
+      pin: { ...pin },
+      configBytes: new TextEncoder().encode(JSON.stringify(safe)),
+      existingRootFiles: [],
+      files,
+    });
+  }
+  requireValue(cfg.internal);
+  const existingRootFiles = cfg.internal.repositoryFiles ?? [];
+  for (const path of existingRootFiles) requireValue(regular(root.get(path)));
+  const data = await readTarget(
+    git,
+    pin,
+    directory(docs.get('internal')),
+    { audience: 'internal', locale: cfg.internal.locale },
+    { allowedLinks: cfg.internal.allowedLinks ?? [], repositoryFiles: existingRootFiles },
+  );
+  if (!data.ok) return data;
+  return success({ pin: { ...pin }, configBytes, existingRootFiles, files: data.value });
 }

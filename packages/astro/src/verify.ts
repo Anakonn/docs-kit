@@ -10,9 +10,11 @@ function inspect(bytes: Uint8Array) {
   const ids = new Set<string>(),
     links = new Set<string>(),
     menu = new Set<string>();
-  let titles = 0;
+  let titles = 0,
+    language = '';
   function visit(node: Html.Element, sidebar: boolean) {
     const attrs = new Map(node.attrs.map((a) => [a.name, a.value]));
+    if (node.tagName === 'html') language = attrs.get('lang') ?? '';
     if (node.tagName === 'h1') titles++;
     const id = attrs.get('id');
     if (id) ids.add(id);
@@ -34,7 +36,7 @@ function inspect(bytes: Uint8Array) {
     if ('childNodes' in node) for (const child of node.childNodes) walk(child, sidebar);
   }
   walk(parse(Buffer.from(bytes).toString()));
-  return { ids, links, titles, menu };
+  return { ids, links, titles, menu, language };
 }
 
 type Output = {
@@ -42,7 +44,12 @@ type Output = {
   html: Map<string, ReturnType<typeof inspect>>;
   fragments: string[];
 };
-async function collect(root: string) {
+async function collect(root: string, forbidden: readonly string[] = []) {
+  function scan(text: string) {
+    const value = text.toLowerCase();
+    if (forbidden.some((word) => word && value.includes(word.toLowerCase())))
+      throw Error('Private data in build');
+  }
   const output: Output = { hashes: new Map(), html: new Map(), fragments: [] };
   async function walk(path: string) {
     for (const entry of await readdir(join(root, path), { withFileTypes: true })) {
@@ -54,6 +61,10 @@ async function collect(root: string) {
       if (!entry.isFile()) throw Error('Expected regular files');
       const bytes = await readFile(join(root, file));
       output.hashes.set(file, hash(bytes));
+      if (forbidden.length) {
+        scan(file);
+        scan(bytes.toString());
+      }
       if (file.endsWith('.html')) {
         const route = canonical('/' + file);
         if (output.html.has(route)) throw Error('Duplicate HTML route');
@@ -62,6 +73,7 @@ async function collect(root: string) {
       if (file.endsWith('.pf_fragment')) {
         const raw = gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 }).toString();
         if (!raw.startsWith('pagefind_dcd')) throw Error('Invalid Pagefind format');
+        scan(raw);
         const item = JSON.parse(raw.slice(12)) as { url: string };
         output.fragments.push(item.url);
       }
@@ -91,10 +103,20 @@ function validatePages(plan: SitePlan, out: Output, errors: SiteIssue[]) {
       errors.push(issue('verify', 'output/unexpected', 'Expected one page title.', undefined, route));
       continue;
     }
-    if (html.menu.size && nav.some((x) => !html.menu.has(x)))
+    const pub = plan.publication;
+    if (pub && html.language.toLowerCase() !== pub.locale.toLowerCase())
+      errors.push(issue('verify', 'output/language', 'Unexpected HTML language.', undefined, route));
+    const href = (x: string) => (pub && x.startsWith('/') ? pub.base + x : x);
+    if (html.menu.size && nav.some((x) => !html.menu.has(href(x))))
       errors.push(issue('verify', 'nav/unknown', 'Incomplete Starlight menu.', undefined, route));
-    validateLinks(route, html.links, routes, out, errors);
+    validateLinks(route, html.links, routes, out, errors, pub);
   }
+}
+function validSwitch(pub: NonNullable<SitePlan['publication']>, page: string, path: string) {
+  return (
+    Object.values(pub.translations[page] ?? {}).includes(path) ||
+    pub.locales.some((l) => path === '/' + l + '/')
+  );
 }
 function validateLinks(
   route: string,
@@ -102,12 +124,21 @@ function validateLinks(
   routes: Set<string>,
   out: Output,
   errors: SiteIssue[],
+  pub?: SitePlan['publication'],
 ) {
   for (const ref of links) {
     if (/^(?:https?:|mailto:|tel:|\/\/)/i.test(ref)) continue;
-    const link = new URL(ref, 'https://site.invalid' + (route === '/' ? route : route + '/'));
-    const target = canonical(link.pathname);
-    if (!routes.has(target) && !routes.has(link.pathname))
+    const page = route === '/' ? route : route + '/';
+    const base = pub?.base ?? '';
+    const link = new URL(ref, 'https://site.invalid' + base + page);
+    if (pub && !link.pathname.startsWith(base + '/')) {
+      if (validSwitch(pub, page, link.pathname)) continue;
+      errors.push(issue('verify', 'link/unpublished', 'Invalid link outside locale.', undefined, route));
+      continue;
+    }
+    const path = link.pathname.slice(base.length);
+    const target = canonical(path);
+    if (!routes.has(target) && !routes.has(path))
       errors.push(
         issue('verify', 'link/unpublished', 'Missing local link: ' + target, undefined, route),
       );
@@ -159,7 +190,15 @@ async function searchFiles(plan: SitePlan, root: string, out: Output, count: num
 }
 export async function verifyOutput(plan: SitePlan, output: BuildOutput): Promise<SiteResult<Receipt>> {
   try {
-    const out = await collect(output.root);
+    const privateText = plan.publication
+      ? [
+          'docs/internal/',
+          'docs-kit.render.json',
+          'docs-kit.config.json',
+          ...plan.sources.flatMap((s) => [s.pin.repository, s.pin.commitSha, s.pin.treeSha]),
+        ]
+      : [];
+    const out = await collect(output.root, [...privateText, ...(output.forbiddenText ?? [])]);
     const errors: SiteIssue[] = [];
     validatePages(plan, out, errors);
     validateFiles(plan, out, errors);

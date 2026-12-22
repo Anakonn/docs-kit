@@ -17,19 +17,39 @@ export type Builder = {
   reserve: (route: string, owner: string, asset?: boolean) => void;
 };
 
-function inputFor(source: SourceConfig, b: SourceBundle, locale: string): Input | undefined {
+function validPin(source: SourceConfig, { pin, configBytes }: SourceBundle) {
+  return (
+    pin.id === source.id &&
+    pin.repository === source.repository &&
+    pin.repositoryId === source.repositoryId &&
+    [pin.commitSha, pin.treeSha].every((x) => /^[a-f0-9]{40}$/.test(x)) &&
+    configBytes.byteLength <= 1048576
+  );
+}
+function inputFor(
+  source: SourceConfig,
+  b: SourceBundle,
+  { locale, audience }: SitePlan['config'],
+): Input | undefined {
   const { pin, existingRootFiles, files } = b;
-  if (
-    pin.id !== source.id ||
-    pin.repository !== source.repository ||
-    pin.repositoryId !== source.repositoryId ||
-    ![pin.commitSha, pin.treeSha].every((x) => /^[a-f0-9]{40}$/.test(x)) ||
-    b.configBytes.byteLength > 1048576
-  )
-    return;
+  if (!validPin(source, b)) return;
   try {
     const author = authorConfig(parseJSON(b.configBytes));
-    if (author.service !== pin.id || author.internal?.locale !== locale) return;
+    if (author.service !== pin.id) return;
+    if (audience === 'public') {
+      if (existingRootFiles.length || !author.public?.locales.includes(locale)) return;
+      const allowed = author.public.allowedLinks ?? [];
+      return {
+        service: source.id,
+        files,
+        target: { audience, locale },
+        policy: {
+          repositoryFiles: [],
+          allowedLinks: (source.allowedLinks ?? []).filter((link) => allowed.includes(link)),
+        },
+      };
+    }
+    if (author.internal?.locale !== locale) return;
     const { repositoryFiles = [], allowedLinks = [] } = author.internal;
     const permitted = (source.repositoryFiles ?? []).filter((path) => repositoryFiles.includes(path));
     if (permitted.some((path) => !existingRootFiles.includes(path))) return;
@@ -125,7 +145,7 @@ function assetsFor(ctx: Builder, s: RenderSource, b: SourceBundle) {
 }
 export function addSource(ctx: Builder, source: SourceConfig, b: SourceBundle) {
   const { plan, issues } = ctx;
-  const input = inputFor(source, b, plan.config.locale);
+  const input = inputFor(source, b, plan.config);
   if (!input) {
     issues.push(
       issue(

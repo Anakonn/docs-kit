@@ -9,7 +9,13 @@ const dest = resolve('tmp/packages');
 mkdirSync(dest, { recursive: true });
 const files = ['LICENSE', 'README.md', 'NOTICE.md', 'package.json'];
 const required = {
-  astro: ['dist/index.js', 'dist/index.d.ts', 'dist/types.d.ts', 'schemas/site-config-v1.schema.json'],
+  astro: [
+    'dist/index.js',
+    'dist/index.d.ts',
+    'dist/types.d.ts',
+    'schemas/site-config-v1.schema.json',
+    'schemas/public-site-config-v1.schema.json',
+  ],
   github: ['dist/index.js', 'dist/index.d.ts', 'dist/reader.d.ts'],
   core: [
     'dist/integration.js',

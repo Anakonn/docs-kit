@@ -1,6 +1,7 @@
 import {
   failure,
   success,
+  localePattern,
   type Pin,
   type ReadScope,
   type SiteResult,
@@ -13,11 +14,12 @@ export { resolveSources } from './scope.js';
 export { githubReader, type GitReader, type Entry, type Tree } from './reader.js';
 export type { Identity, Pin, ReadScope, SourceBundle, SiteResult } from '@anakonn/docs-core/integration';
 
-export async function readSources(
+async function collect(
   pins: readonly Pin[],
   scope: ReadScope,
   reader: GitReader,
-  signal = AbortSignal.timeout(300000),
+  signal: AbortSignal,
+  locales?: readonly string[],
 ): Promise<SiteResult<SourceBundle[]>> {
   if (!checkScope(pins, scope) || !pins.every((p) => objectId(p.commitSha) && objectId(p.treeSha)))
     return failure('read', 'site/source-identity', 'Invalid repository pin or scope.');
@@ -34,7 +36,7 @@ export async function readSources(
           'Tree does not belong to the pinned commit.',
           pin.id,
         );
-      const source = await readOne(pin, reader, signal);
+      const source = await readOne(pin, reader, signal, locales);
       if (!source.ok) return source;
       signal.throwIfAborted();
       result.push(source.value);
@@ -48,4 +50,32 @@ export async function readSources(
     }
   }
   return success(result);
+}
+
+export function readSources(
+  pins: readonly Pin[],
+  scope: ReadScope,
+  reader: GitReader,
+  signal = AbortSignal.timeout(300000),
+) {
+  return collect(pins, scope, reader, signal);
+}
+
+// An explicit entry point prevents missing locale configuration from selecting internal content.
+export async function readPublicSources(
+  pins: readonly Pin[],
+  scope: ReadScope,
+  reader: GitReader,
+  locales: readonly string[],
+  signal = AbortSignal.timeout(300000),
+): Promise<SiteResult<SourceBundle[]>> {
+  if (
+    !Array.isArray(locales) ||
+    !locales.length ||
+    locales.length > 32 ||
+    new Set(locales).size !== locales.length ||
+    !locales.every((l) => typeof l === 'string' && localePattern.test(l))
+  )
+    return failure('config', 'site/locale', 'Select one or more unique public locales.');
+  return collect(pins, scope, reader, signal, [...locales]);
 }

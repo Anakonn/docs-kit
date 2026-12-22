@@ -40,7 +40,7 @@ node packages/cli/dist/cli.js dev stop --root examples/ledger
 Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). Add `/tmp/` to the repository's `.gitignore`.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.2.1
+pnpm add -D -E @anakonn/docs-cli@0.3.0
 pnpm exec docs-kit init --service ledger --name Ledger --locale en
 pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
 pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"
@@ -59,6 +59,10 @@ The servers bind only to `127.0.0.1`. With dependencies installed, the authoring
 The [standalone site](examples/site) starts with its own home, guide, and search index. Run `pnpm --dir examples/site build` after the workspace build. It reads [site settings](examples/site/docs-kit.site.json) and requires no GitHub access.
 
 To combine repositories, configure one internal locale, service identities, URL mappings and visibility rules in the site. Collect approved sources using [the GitHub adapter](packages/github). Pass the pinned bundles to [the Astro adapter](packages/astro), build in a fresh staging directory and verify the result. Keep internal content under the site's authentication policy. Authoring repositories can continue using only the CLI.
+
+## Publish multilingual documentation
+
+Define a default language and a list of category labels in the site. Put each local home under `src/content/docs/<locale>/index.md`. Each service writes its own `docs/public/<locale>/` tree. See [the public site guide](docs/public-sites.md) for a two-language configuration, collection and independent search indexes.
 
 ## Library and CI
 

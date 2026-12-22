@@ -1,6 +1,6 @@
 {
   "name": "@anakonn/docs-astro",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Compose and verify independent or multi-source Astro Starlight documentation sites.",
   "keywords": [
     "documentation",
@@ -28,6 +28,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./public-site-config.schema.json": "./schemas/public-site-config-v1.schema.json",
     "./site-config.schema.json": "./schemas/site-config-v1.schema.json"
   },
   "publishConfig": {

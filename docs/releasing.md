@@ -18,7 +18,7 @@ The release workflow requests both operating systems. Only the Linux Node 24 rel
 
 ## Publish a stable version
 
-Core and CLI were registered manually at `v0.1.0`. Astro and GitHub need one-time registration at `v0.2.0`. For subsequent releases, [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) authorizes `Anakonn/docs-kit`, workflow `publish.yml`, environment `npm` separately for each package. The GitHub environment accepts only tags matching `v*`. The publisher can publish directly without a registry token or separate dist-tag management permission.
+Core and CLI were registered manually at `v0.1.0`. Astro and GitHub were registered at `v0.2.0`. For subsequent releases, [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) authorizes `Anakonn/docs-kit`, workflow `publish.yml`, environment `npm` separately for each package. The GitHub environment accepts only tags matching `v*`. The publisher can publish directly without a registry token or separate dist-tag management permission.
 
 Update the package READMEs, installation examples and changelog alongside the manifests. Push the candidate to `main` and confirm that Verify passed on that commit. From a clean checkout of the approved commit, push one new annotated tag.
 

@@ -2,11 +2,16 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import schema from '../schemas/site-config-v1.schema.json' with { type: 'json' };
 import { menuUrl } from '@anakonn/docs-core/compiler';
 import { failure, success, parseJSON, line, type SiteResult } from '@anakonn/docs-core/integration';
-import type { SiteConfig } from './types.js';
+import type { SiteConfig, PublicSiteConfig } from './types.js';
 const valid = new Ajv2020({ strict: true, ownProperties: true }).compile<SiteConfig>(schema);
 export function checkSite(config: unknown): SiteResult<SiteConfig> {
   if (!valid(config))
     return failure('config', 'site/config', 'Check the internal site schema and required fields.');
+  const checked = checkSources(config);
+  if (!checked.ok) return checked;
+  return validateNavigation(config, checked.value);
+}
+export function checkSources(config: SiteConfig | PublicSiteConfig): SiteResult<Set<string>> {
   const ids = new Set<string>(),
     names = new Set<string>(),
     repos = new Set<number>();
@@ -20,7 +25,7 @@ export function checkSite(config: unknown): SiteResult<SiteConfig> {
     if (s.allowedLinks?.some((link) => !menuUrl(link)))
       return failure('config', 'site/config', 'Check allowed HTTPS links.', s.id);
   }
-  return validateNavigation(config, ids);
+  return success(ids);
 }
 function validateNavigation(config: SiteConfig, ids: Set<string>): SiteResult<SiteConfig> {
   const manual = new Set<string>();

@@ -34,7 +34,11 @@ export function assetUrl(asset: Snapshot['assets'][number]) {
   );
 }
 
-export type Resolver = { page: (doc: Document) => string; repository: (file: string) => string };
+export type Resolver = {
+  page: (doc: Document) => string;
+  repository: (file: string) => string;
+  asset?: (url: string) => string;
+};
 export function prepareTree(
   tree: Root,
   doc: Document,
@@ -57,7 +61,7 @@ export function prepareTree(
     } else if (ref.kind === 'asset') {
       const asset = snapshot.assets.find((a) => a.path === ref.path);
       if (!asset) throw new Invalid('asset/invalid', 'Asset not selected.');
-      node.url = assetUrl(asset);
+      node.url = resolver?.asset?.(assetUrl(asset)) ?? assetUrl(asset);
     } else {
       const page = snapshot.documents.find((d) => d.path === ref.path);
       if (!page) throw new Invalid('link/broken', 'Page not selected.');

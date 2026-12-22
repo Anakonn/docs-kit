@@ -14,7 +14,7 @@ function localMetadata(data: Uint8Array) {
     slug?: string;
     draft?: boolean;
     description?: string;
-    sidebar?: { label?: string; order?: number };
+    sidebar?: { label?: string; order?: number; group?: string };
     pagefind?: boolean;
   };
   validateOptionalFields(head);
@@ -25,7 +25,8 @@ function localPage(file: string, data: Uint8Array): LocalPage {
   const path = file
     .slice(contentDir.length)
     .replace(/\.mdx?$/, '')
-    .replace(/(^|\/)index$/, '');
+    .replace(/(^|\/)index$/, '')
+    .replace(/\/$/, '');
   const slug = head.slug ?? path;
   if (
     !line(head.title) ||
@@ -40,6 +41,7 @@ function localPage(file: string, data: Uint8Array): LocalPage {
     description: head.description,
     label: head.sidebar?.label,
     order: head.sidebar?.order,
+    ...(head.sidebar?.group !== undefined ? { group: head.sidebar.group } : {}),
     draft: head.draft === true,
     searchable: head.pagefind !== false,
   };

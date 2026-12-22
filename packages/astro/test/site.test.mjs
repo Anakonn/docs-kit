@@ -4,7 +4,15 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { parseSiteConfig, readLocalSite, prepareSite, stageSite, verifyOutput } from '../dist/index.js';
+import {
+  preparePublicSite,
+  parsePublicSiteConfig,
+  parseSiteConfig,
+  readLocalSite,
+  prepareSite,
+  stageSite,
+  verifyOutput,
+} from '../dist/index.js';
 const root = fileURLToPath(new URL('../../../examples/site/', import.meta.url));
 const context = await readLocalSite(root);
 const local = context.value;
@@ -249,4 +257,123 @@ test('output checks detect a removed heading, stale index and a missing Pagefind
   fail(await verifyOutput(current, output), 'output/search');
   rmSync(entry);
   fail(await verifyOutput(current, output), 'output/search');
+});
+
+const lang = ['en', 'ko'];
+const publicSource = { id: 'ledger', repository: 'Example/ledger', repositoryId: 17 };
+const config = {
+  schemaVersion: 1,
+  product: 'help',
+  audience: 'public',
+  defaultLocale: 'en',
+  locales: lang,
+  categories: [{ id: 'guides', order: 10, labels: { en: 'Instructions', ko: '안내' } }],
+  sources: [publicSource],
+};
+function translated() {
+  const files = new Map([...local.files].filter(([p]) => !p.startsWith('src/content/docs/')));
+  const pages = lang.map((l) => {
+    const file = 'src/content/docs/' + l + '/index.md';
+    files.set(file, Buffer.from('---\ntitle: ' + l + ' Support\n---\n\nWelcome.\n'));
+    return { file, title: l + ' Support', route: '/' + l + '/' };
+  });
+  return { files, pages };
+}
+function publicBundle() {
+  const sample = data(publicSource),
+    files = new Map();
+  const article = (heading, text) =>
+    Buffer.from('---\ntitle: ' + heading + '\nsidebar: {group: guides}\n---\n\n' + text + '\n');
+  for (const l of lang) {
+    const root = 'docs/public/' + l + '/';
+    files.set(root + '_service.yaml', sample.files.get('docs/internal/_service.yaml'));
+    files.set(root + 'index.md', article(l + ' Ledger', '[Download](assets/help.pdf)'));
+    files.set(root + 'assets/help.pdf', Buffer.from('%PDF-1.7\n' + l + ' sample\n%%EOF'));
+  }
+  files.set('docs/public/en/pay.mdx', article('Pay', '[Ledger](index.md)'));
+  files.set(
+    'docs/public/ko/pay.md',
+    Buffer.from('---\ntitle: 결제\ndraft: true\nsidebar: {group: guides}\n---\n\nunpublishedtoken\n'),
+  );
+  return {
+    ...sample,
+    existingRootFiles: [],
+    files,
+    configBytes: json({
+      schemaVersion: 1,
+      service: 'ledger',
+      public: { defaultLocale: 'en', locales: lang },
+    }),
+  };
+}
+test('public planning separates languages, rejects wrong scopes and supports a standalone site', () => {
+  const l = translated(),
+    b = publicBundle();
+  const standalone = { ...config, sources: [] };
+  assert.equal(pass(preparePublicSite(standalone, l)).plans[0].catalog.pages.length, 1);
+  for (const patch of [
+    { defaultLocale: 'fr' },
+    { locales: ['en', 'en'] },
+    { categories: [] },
+    { sources: [sources[0]] },
+    { locales: ['en', 'pt'] },
+  ])
+    fail(
+      parsePublicSiteConfig(json({ ...config, ...patch })),
+      patch.locales?.[1] === 'pt' ? 'site/category' : 'site/config',
+    );
+  fail(preparePublicSite(config, l, [data(publicSource)]), 'site/source-identity');
+  fail(
+    preparePublicSite({ ...config, categories: [{ ...config.categories[0], id: 'absent' }] }, l, [b]),
+    'site/category',
+  );
+  fail(
+    preparePublicSite({ ...config, hidden: [{ locale: 'en', source: 'ledger', slug: '' }] }, l, [b]),
+    'link/unpublished',
+  );
+  const manual = (path) => ({
+    ...config,
+    navigation: { mode: 'manual', items: [{ type: 'page', path }] },
+  });
+  const onlyEnglish = pass(preparePublicSite(manual('/ledger/pay/'), l, [b]));
+  assert.equal(onlyEnglish.plans[0].catalog.navigation.length, 1);
+  assert.equal(onlyEnglish.plans[1].catalog.navigation.length, 0);
+  fail(preparePublicSite(manual('/absent/'), l, [b]), 'nav/unknown');
+  const collision = translated();
+  collision.files.set('public/en/logo.png', Buffer.of(1));
+  collision.files.set('public/logo.png', Buffer.of(2));
+  fail(preparePublicSite(config, collision, [b]), 'site/local');
+  const ko = 'docs/public/ko/index.md';
+  b.files.set(ko, Buffer.from(b.files.get(ko) + '\n[Private](../../../README.md)'));
+  fail(preparePublicSite(config, l, [b]), 'link/outside-target');
+  b.files.set('docs/internal/leak.md', Buffer.from('private'));
+  fail(preparePublicSite(config, l, [b]), 'site/source-identity');
+});
+test('two isolated Starlight builds include only published translations, menus, search and attachments', async (t) => {
+  const parsed = pass(parsePublicSiteConfig(json(config)));
+  const { plans } = pass(preparePublicSite(parsed, translated(), [publicBundle()]));
+  assert.deepEqual(plans[0].publication.translations['/ledger/pay/'], { en: '/en/ledger/pay/' });
+  assert.deepEqual(plans[1].publication.translations['/ledger/'], {
+    en: '/en/ledger/',
+    ko: '/ko/ledger/',
+  });
+  assert.notDeepEqual([...plans[0].attachments.keys()], [...plans[1].attachments.keys()]);
+  for (const current of plans) {
+    const st = pass(await stageSite(current, { root }));
+    t.after(() => rmSync(st.root, { recursive: true, force: true }));
+    const output = build(st.root);
+    const l = current.config.locale;
+    const html = join(output.root, 'ledger/index.html');
+    const text = readFileSync(html, 'utf8');
+    assert(text.includes('/' + l + '/doc-assets/'));
+    assert(text.includes(config.categories[0].labels[l]));
+    assert(!text.includes(publicSource.repository));
+    const receipt = pass(
+      await verifyOutput(current, { ...output, forbiddenText: ['unpublishedtoken'] }),
+    );
+    assert.equal(receipt.indexed, l === 'en' ? 3 : 2);
+    assert.equal(receipt.assets, 1);
+    writeFileSync(html, text + publicSource.repository);
+    fail(await verifyOutput(current, output), 'output/unexpected');
+  }
 });
