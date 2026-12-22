@@ -34,11 +34,22 @@ export function assetUrl(asset: Snapshot['assets'][number]) {
   );
 }
 
-export function prepareTree(tree: Root, doc: Document, snapshot: Snapshot, policy: Input['policy']) {
+export type Resolver = { page: (doc: Document) => string; repository: (file: string) => string };
+export function prepareTree(
+  tree: Root,
+  doc: Document,
+  snapshot: Snapshot,
+  policy: Input['policy'],
+  resolver?: Resolver,
+) {
   scan(tree, doc.path, { target: snapshot.target, policy }, (node, ref) => {
     const hash = ref.anchor ? '#' + ref.anchor : '';
     if (ref.kind === 'repository') {
-      // Never expose the original repository file, even as an absolute URL.
+      if (resolver) {
+        node.url = resolver.repository(ref.path) + hash;
+        return;
+      }
+      // Standalone previews never expose the repository file.
       Object.assign(node, { type: 'text', value: ref.path + hash });
       Reflect.deleteProperty(node, 'children');
       Reflect.deleteProperty(node, 'url');
@@ -50,7 +61,8 @@ export function prepareTree(tree: Root, doc: Document, snapshot: Snapshot, polic
     } else {
       const page = snapshot.documents.find((d) => d.path === ref.path);
       if (!page) throw new Invalid('link/broken', 'Page not selected.');
-      node.url = (node.url.startsWith('#') ? '' : pageUrl(snapshot, page)) + hash;
+      node.url =
+        (node.url.startsWith('#') ? '' : (resolver?.page(page) ?? pageUrl(snapshot, page))) + hash;
     }
   });
   if (doc.tags.length)

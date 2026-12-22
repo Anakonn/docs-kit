@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p packages/core && tsc -p packages/cli && node -e \"require('node:fs').chmodSync('packages/cli/dist/cli.js',0o755)\"",
+    "build": "node scripts/workspace.mjs build",
     "test": "node --test packages/*/test/*.test.mjs",
-    "quality": "quality-kit check --root packages/core --max-warnings 0 && quality-kit check --root packages/cli --max-warnings 0",
+    "quality": "node scripts/workspace.mjs quality",
     "format": "oxfmt --write .",
     "smoke": "node scripts/smoke.mjs",
     "pack:all": "node scripts/pack.mjs"

@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { kinds } from './workspace.mjs';
 import { once } from 'node:events';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -8,6 +9,10 @@ import { join } from 'node:path';
 
 const root = new URL('../tmp/packages/', import.meta.url);
 export const packages = JSON.parse(readFileSync(new URL('manifest.json', root)));
+assert.deepEqual(
+  packages.map((pkg) => pkg.name),
+  kinds.map((k) => '@anakonn/docs-' + k),
+);
 export const version = packages[0].version;
 
 // A read-only, loopback-only registry fixture. It has no credentials and never

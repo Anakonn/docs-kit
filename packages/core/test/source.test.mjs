@@ -284,3 +284,33 @@ test('unknown and mistyped frontmatter fields point to the offending YAML value'
     assert.equal(issues[0].location.column, field.indexOf(':') + 3);
   }
 });
+
+test('standalone compiler keeps local links and hides repository paths unless a site resolver is given', () => {
+  const input = sample({
+    'index.md': page('[Other](other.md#details) [Source](../../README.md#start)'),
+    'other.md': page('## Details\n\nNotes'),
+  });
+  input.policy.repositoryFiles = ['README.md'];
+  const snapshot = pass(input);
+  const doc = snapshot.documents.find((d) => !d.slug);
+  const render = (resolver) => {
+    const links = ['other.md#details', '../../README.md#start'].map((url) => ({
+      type: 'link',
+      url,
+      children: [{ type: 'text', value: 'go' }],
+    }));
+    const tree = { type: 'root', children: [{ type: 'paragraph', children: links }] };
+    prepareTree(tree, doc, snapshot, input.policy, resolver);
+    return links;
+  };
+  const standalone = render();
+  assert.equal(standalone[0].url, '/ledger/other/#details');
+  assert.equal(standalone[1].type, 'text');
+  assert.equal(standalone[1].value, 'README.md#start');
+  const site = render({
+    page: (d) => '/guides/' + d.slug + '/',
+    repository: (p) => 'https://example.org/source/' + p,
+  });
+  assert.equal(site[0].url, '/guides/other/#details');
+  assert.equal(site[1].url, 'https://example.org/source/README.md#start');
+});

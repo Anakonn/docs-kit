@@ -1,19 +1,10 @@
-import { Ajv2020 } from 'ajv/dist/2020.js';
-import { visit } from 'jsonc-parser';
-import schema from '@anakonn/docs-core/config.schema.json' with { type: 'json' };
-import { menuUrl, rootOf } from '@anakonn/docs-core/compiler';
+import { authorConfig, parseJSON, type Config } from '@anakonn/docs-core/integration';
+import { rootOf } from '@anakonn/docs-core/compiler';
 import type { Target } from '@anakonn/docs-core';
 import { configFile, fail, type Context } from './model.js';
 import type { Options } from './args.js';
 import { inspect, read } from './files.js';
 
-type Config = {
-  schemaVersion: 1;
-  service: string;
-  internal?: { locale: string; allowedLinks?: string[]; repositoryFiles?: string[] };
-  public?: { locales: string[]; defaultLocale: string; allowedLinks?: string[] };
-};
-const isConfig = new Ajv2020({ strict: true }).compile<Config>(schema);
 function bad(): never {
   fail(
     'config/invalid',
@@ -22,37 +13,19 @@ function bad(): never {
   );
 }
 
-function decode(bytes: Uint8Array): unknown {
+export function checkConfig(value: unknown) {
   try {
-    const text = new TextDecoder('utf8', { fatal: true, ignoreBOM: true }).decode(bytes);
-    const config: unknown = JSON.parse(text);
-    const stack: Set<string>[] = [];
-    visit(text, {
-      onObjectBegin() {
-        stack.push(new Set());
-      },
-      onObjectProperty(key) {
-        const keys = stack.at(-1)!;
-        if (keys.has(key)) bad();
-        keys.add(key);
-      },
-      onObjectEnd() {
-        stack.pop();
-      },
-    });
-    return config;
+    return authorConfig(value);
   } catch {
-    bad();
+    return bad();
   }
 }
-export function checkConfig(value: unknown): Config {
-  if (!isConfig(value)) bad();
-  const { internal, public: pub } = value;
-  if (pub && !pub.locales.includes(pub.defaultLocale)) bad();
-  for (const section of [internal, pub]) {
-    if (section?.allowedLinks?.some((url) => !menuUrl(url))) bad();
+function decode(bytes: Uint8Array) {
+  try {
+    return parseJSON(bytes);
+  } catch {
+    return bad();
   }
-  return value;
 }
 export function loadConfig(root: string) {
   if (!inspect(root, configFile)?.isFile())

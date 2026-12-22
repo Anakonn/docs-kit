@@ -1,0 +1,43 @@
+{
+  "name": "@anakonn/docs-github",
+  "version": "0.2.0",
+  "description": "Read pinned, allowlisted GitHub documentation sources for Docs Kit.",
+  "keywords": [
+    "documentation",
+    "markdown",
+    "mdx",
+    "starlight"
+  ],
+  "homepage": "https://github.com/Anakonn/docs-kit#readme",
+  "bugs": "https://github.com/Anakonn/docs-kit/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Anakonn/docs-kit.git",
+    "directory": "packages/github"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@anakonn/docs-core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  }
+}

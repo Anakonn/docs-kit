@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Add an optional GitHub reader with pinned commits, repository checks and bounded file selection.
+- Add a Starlight site adapter for local and mixed handbooks with one internal locale. Verify the generated pages, navigation, links, assets and Pagefind routes before deployment.
+- Share author configuration and reference resolution with the existing CLI. Standalone CLI URLs, local previews and draft handling remain compatible.
+- Exercise all four release archives in isolated npm, pnpm and Bun projects.
+
 ## 0.1.1
 
 - Publish both packages from a stable GitHub tag with npm Trusted Publishing and provenance. Verify the installed packages against the tested archives.

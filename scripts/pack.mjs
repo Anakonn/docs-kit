@@ -4,11 +4,16 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
+import { kinds } from './workspace.mjs';
 const dest = resolve('tmp/packages');
 mkdirSync(dest, { recursive: true });
 const files = ['LICENSE', 'README.md', 'NOTICE.md', 'package.json'];
 const required = {
+  astro: ['dist/index.js', 'dist/index.d.ts', 'dist/types.d.ts', 'schemas/site-config-v1.schema.json'],
+  github: ['dist/index.js', 'dist/index.d.ts', 'dist/reader.d.ts'],
   core: [
+    'dist/integration.js',
+    'dist/integration.d.ts',
     'dist/index.js',
     'dist/index.d.ts',
     'dist/types.d.ts',
@@ -52,9 +57,20 @@ function pack(kind) {
   assert.equal(manifest.publishConfig.access, 'public');
   assert.ok(!manifest.scripts);
   assert.doesNotMatch(JSON.stringify(manifest.dependencies), /workspace:|file:|link:/);
+  assert.equal(manifest.license, 'MIT');
+  assert.equal(manifest.repository.directory, 'packages/' + kind);
+  const payload = execFileSync('tar', ['-xOzf', archive], {
+    encoding: 'utf8',
+    maxBuffer: 1024 * 1024 * 8,
+  });
+  assert.doesNotMatch(JSON.stringify(manifest), /workspace:/);
+  assert.doesNotMatch(
+    payload,
+    /\/Users\/|\/Volumes\/|\/home\/runner\/|gh[pors]_[\w-]{30,}|npm_[\w-]{30,}|BEGIN (RSA |OPENSSH )?PRIVATE KEY/,
+  );
+  if (kind !== 'core') assert.equal(manifest.dependencies['@anakonn/docs-core'], manifest.version);
   if (kind === 'cli') {
     assert.equal(manifest.bin['docs-kit'], 'dist/cli.js');
-    assert.equal(manifest.dependencies['@anakonn/docs-core'], manifest.version);
     const mode = execFileSync('tar', ['-tvzf', archive, 'package/dist/cli.js'], { encoding: 'utf8' });
     assert.match(mode, /^-rwx/);
     assert.match(
@@ -72,6 +88,6 @@ function pack(kind) {
   console.log(result.filename, paths.length + ' files', result.integrity);
   return result;
 }
-const packages = ['core', 'cli'].map(pack);
-assert.equal(packages[0].version, packages[1].version);
+const packages = kinds.map(pack);
+assert.equal(new Set(packages.map((p) => p.version)).size, 1);
 writeFileSync(resolve(dest, 'manifest.json'), JSON.stringify(packages, null, 2) + '\n');

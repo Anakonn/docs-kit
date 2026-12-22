@@ -9,7 +9,7 @@ import { readHeader } from './metadata.js';
 import { Invalid, compare, line, rootOf } from './rules.js';
 import { scan } from './tree.js';
 
-function parse(body: string, mdx: boolean) {
+export function parse(body: string, mdx: boolean) {
   try {
     return fromMarkdown(body, {
       extensions: mdx ? [mdxjs(), gfm()] : [gfm()],

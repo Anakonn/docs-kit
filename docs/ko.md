@@ -34,7 +34,7 @@ node packages/cli/dist/cli.js preview stop --root examples/ledger --audience pub
 서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 작업 폴더인 `/tmp/`를 `.gitignore`에 추가합니다.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.1.1
+pnpm add -D -E @anakonn/docs-cli@0.2.0
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko --write
 pnpm exec docs-kit doctor --lang ko
@@ -64,3 +64,9 @@ pnpm exec docs-kit preview stop
 `preview`는 마지막으로 성공한 결과를 엽니다. 원문을 바꾼 뒤에는 `build`를 다시 실행합니다. 서버는 이 컴퓨터에서만 열리고 사이트 배포는 별도로 진행합니다.
 
 [작성 규격](content.md) · [명령과 진단](cli.md) · [영어 안내](../README.md)
+
+## 사이트에 연결하기
+
+사이트가 소유한 문서는 `src/content/docs/`에 둡니다. [독립 사이트](../examples/site)는 `sources: []`로 시작합니다. 저장소 루트에서 빌드한 뒤 `pnpm --dir examples/site build`를 실행하면 GitHub 접근 없이 자체 문서와 검색 색인을 확인할 수 있습니다.
+
+0.2에서는 내부 문서를 한 언어로 통합합니다. [GitHub 패키지](../packages/github)가 허용한 저장소의 커밋을 고정해 원문을 읽고 [Astro 패키지](../packages/astro)가 주소, 메뉴, 숨김과 첨부를 적용합니다. 사이트에서 인증과 배포를 관리합니다. 원문을 제공하는 저장소에는 CLI만 설치하면 됩니다.

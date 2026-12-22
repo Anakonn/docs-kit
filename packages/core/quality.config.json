@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "preset": "library",
-  "entry": ["src/index.ts", "src/compiler.ts"],
+  "entry": ["src/index.ts", "src/compiler.ts", "src/integration.ts"],
   "supportEntry": ["test/**/*.test.mjs"],
   "include": ["src/**/*.ts", "test/**/*.test.mjs"],
   "lint": {

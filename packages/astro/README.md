@@ -1,0 +1,26 @@
+# @anakonn/docs-astro
+
+Build a site-owned Astro Starlight handbook with optional documentation from other repositories. The site controls routes, navigation, permanent exclusions and the presentation of published pages. The adapter is ESM for Node.js 24 or 26.
+
+Install `@anakonn/docs-astro` alongside the site's Astro and Starlight dependencies. The [standalone example](https://github.com/Anakonn/docs-kit/tree/main/examples/site) includes a complete Astro config, a site-owned home and a build script. No GitHub dependency or credential is needed when `sources` is empty.
+
+```js
+import { readFile } from 'node:fs/promises';
+import { parseSiteConfig, readLocalSite, prepareSite, stageSite, verifyOutput } from '@anakonn/docs-astro';
+
+function unwrap(result) {
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  return result.value;
+}
+const root = process.cwd();
+const config = unwrap(parseSiteConfig(await readFile('docs-kit.site.json')));
+const local = unwrap(await readLocalSite(root));
+const plan = unwrap(prepareSite(config, local));
+const stage = unwrap(await stageSite(plan, { root }));
+// Run astro build from stage.root with the example's loadStage() integration.
+const receipt = unwrap(await verifyOutput(plan, { root: stage.root + '/dist' }));
+```
+
+The schema is exported as `@anakonn/docs-astro/site-config.schema.json`. Version 1 supports a single internal locale. Pass all validated source bundles as the third argument to `prepareSite`. Never include credentials, let imported code configure the build or fall back to a partial set. Local files are trusted site code. Use `owners` to associate removable public files with local page routes. Unowned public files are common assets.
+
+Run `loadStage()` in Astro config and register both its remark guard and integration. The generated catalog contains visible pages and ordered navigation. The build-only manifest contains source text and must remain private. Use a fresh directory per build. Verify route, heading, attachment and Pagefind output before serving only the verified distribution. Pass `queries` and a `search` callback for additional search probes. Protect internal HTML, search data, documents and attachments with the site's own access controls.

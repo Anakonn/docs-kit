@@ -10,22 +10,32 @@ concurrency:
 
 jobs:
   validate:
-    # Both package names were registered manually at v0.1.0.
+    # Core and CLI were initially registered at v0.1.0.
     if: github.repository == 'Anakonn/docs-kit' && github.event.created && !github.event.deleted && github.ref_name != 'v0.1.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      kinds: ${{ steps.list.outputs.kinds }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Require a stable tag matching both packages on main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require a stable tag matching all packages on main
+        id: list
         shell: bash
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           git merge-base --is-ancestor HEAD refs/remotes/origin/main
-          for pkg in core cli; do
+          kinds=$(node --input-type=module -e "import {kinds} from './scripts/workspace.mjs'; console.log(kinds.join(' '))")
+          [[ "$kinds" == "core cli astro github" ]]
+          echo "kinds=$kinds" >> "$GITHUB_OUTPUT"
+          for pkg in $kinds; do
             jq -e --arg tag "$GITHUB_REF_NAME" --arg pkg "$pkg" '
               .name == ("@anakonn/docs-" + $pkg) and .private != true and
               .publishConfig.access == "public" and ("v" + .version) == $tag
@@ -37,9 +47,11 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   publish:
-    needs: verify
+    needs: [validate, verify]
+    env:
+      KINDS: ${{ needs.validate.outputs.kinds }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     environment: npm
     permissions:
       contents: read
@@ -53,17 +65,17 @@ jobs:
         with:
           name: docs-kit-packages
           digest-mismatch: error
-      - name: Check both archives before publishing
+      - name: Check all archives before publishing
         shell: bash
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          for pkg in core cli; do
+          for pkg in $KINDS; do
             file="anakonn-docs-$pkg-$version.tgz"
             name="@anakonn/docs-$pkg"
             hash="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
             jq -e --arg name "$name" --arg version "$version" --arg file "$file" --arg hash "$hash" '
-              length == 2 and any(.[]; .name == $name and .version == $version and
+              length == 4 and any(.[]; .name == $name and .version == $version and
                 .filename == $file and .integrity == $hash)
             ' manifest.json
             tar -xOf "$file" package/package.json | jq -e --arg version "$version" --arg name "$name" '
@@ -72,17 +84,22 @@ jobs:
               .repository.url == "git+https://github.com/Anakonn/docs-kit.git" and
               ($name == "@anakonn/docs-core" or .dependencies["@anakonn/docs-core"] == $version)'
           done
-      - name: Publish core then CLI and verify integrity and provenance
+      - name: Publish in dependency order and verify integrity and provenance
         shell: bash
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           npm --version
+          # The new names require one-time registration using these exact archives.
+          if [[ "$version" == 0.2.0 ]]; then
+            KINDS="core cli"
+            echo "::notice::Register Astro and GitHub separately from docs-kit-packages for v0.2.0"
+          fi
           metadata() {
             curl -sS --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 3 \
               -o package-info.json -w '%{http_code}' "$url"
           }
-          for pkg in core cli; do
+          for pkg in $KINDS; do
             file="anakonn-docs-$pkg-$version.tgz"
             name="@anakonn/docs-$pkg"
             hash=$(jq -er --arg name "$name" '.[] | select(.name == $name) | .integrity' manifest.json)
@@ -124,7 +141,7 @@ jobs:
   install:
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,26 +153,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: docs-kit-packages
-          path: ${{ runner.temp }}/verified
+          path: tmp/packages/
           digest-mismatch: error
       - name: Install from the public registry without publishing permissions
         shell: bash
         run: |
           set -euo pipefail
-          dir=$(mktemp -d)
-          echo '{"private":true,"type":"module"}' > "$dir/package.json"
-          version="${GITHUB_REF_NAME#v}"
-          deadline=$((SECONDS + 480))
-          until npm install --prefix "$dir" --ignore-scripts --save-exact --no-fund --no-audit \
-            --prefer-online --fetch-retries=1 --fetch-retry-mintimeout=2000 \
-            --registry=https://registry.npmjs.org/ "@anakonn/docs-cli@$version"; do
-            if (( SECONDS >= deadline )); then exit 1; fi
-            echo "Waiting for both packages to resolve from the public registry"
-            sleep 15
-          done
-          jq -e --slurpfile expected "$RUNNER_TEMP/verified/manifest.json" '
-            .packages as $installed | $expected[0] | length == 2 and all(.[];
-              . as $pkg | $installed["node_modules/" + $pkg.name] |
-              .version == $pkg.version and .integrity == $pkg.integrity)
-          ' "$dir/package-lock.json"
-          bash scripts/offline.sh node scripts/verify-install.mjs "$dir" "$version"
+          choice=all
+          if [[ "$GITHUB_REF_NAME" == v0.2.0 ]]; then choice=cli; fi
+          DOCS_KIT_OFFLINE_TEST=1 node scripts/smoke.mjs npm "$choice" --public
