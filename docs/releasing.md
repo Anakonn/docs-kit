@@ -8,14 +8,30 @@
 4. Run `pnpm run smoke`. Only the two candidate packages come from a temporary, read-only loopback registry. The test starts a clean project for each package manager and exercises the installed CLI, including a real search.
 5. Require all [CI](../.github/workflows/ci.yml) jobs on macOS arm64 and Linux x64 with Node 24 and 26. Linux tests disable external networking after installation. The Ubuntu Node 24 job stores both verified archives and their manifest together.
 
-## Initial registration
+## Publish a stable version
 
-The first registration is manual. Confirm npm organization permissions and package ownership separately. Check that the approved commit is on `main`, the tag is `v0.1.0` and both archive versions agree. Publish the exact verified core archive with `npm publish ./anakonn-docs-core-0.1.0.tgz --access public --ignore-scripts`. Verify `npm view @anakonn/docs-core@0.1.0 dist.integrity` against the manifest before doing the same for the CLI. Test an anonymous install in a clean project. Record the release evidence before announcing availability.
+Both package names were registered manually at `v0.1.0`. For subsequent releases, [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) authorizes `Anakonn/docs-kit`, workflow `publish.yml`, environment `npm` separately for each package. The GitHub environment accepts only tags matching `v*`. The publisher can publish directly without a registry token or separate dist-tag management permission.
 
-## Later versions
+Update the package READMEs, installation examples and changelog alongside the manifests. Push the candidate to `main` and confirm that Verify passed on that commit. From a clean checkout of the approved commit, push one new annotated tag.
 
-Configure a trusted publisher on **each** package for `Anakonn/docs-kit`, `publish.yml` and the `npm` environment when ready for the next release. Verify both registrations with a successful publish within the initial activation period. Keep registry write tokens out of the repository and workflow secrets.
+```sh
+git fetch origin main --tags
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" || exit 1
+version=$(node -p "require('./packages/cli/package.json').version")
+git tag -a "v$version" -m "Docs Kit $version" HEAD &&
+  git push origin "refs/tags/v$version"
+```
 
-The [tag workflow](../.github/workflows/publish.yml) excludes `v0.1.0`. A new stable version tag must point to a commit on `main` and match both manifests. Only the publish job receives an OIDC identity. It checks the archives, publishes core first and checks integrity and provenance before continuing. A separate read-only job installs the public CLI and exercises it offline.
+The [tag workflow](../.github/workflows/publish.yml) requires a new `vX.Y.Z` tag on a commit reachable from `main` and an exact match with both manifests. It excludes the initial `v0.1.0` tag. Branch pushes run verification only.
 
-If one package already exists, compare its exact integrity before resuming. Stop on any difference. Published archives are immutable. Use a new version for both packages if their content needs to change.
+1. The tag runs the full verification matrix and saves the tested archives.
+2. Only the publish job receives `id-token: write`. It checks both archives and the manifest before using npm OIDC to publish core, then the CLI. It checks each registry digest and waits for SLSA provenance metadata before continuing.
+3. A separate read-only job installs the CLI in a fresh project from the public registry. It compares both installed versions and lockfile integrity values with the tested archives and runs the offline CLI checks.
+
+Confirm both versions and their provenance on npm. Keep the workflow run URL, tag, commit and SHA-512 values with the release record.
+
+## Resume a partial release
+
+Registry metadata, provenance and dependency resolution can appear at different times. The workflow retries reads and installation for up to eight minutes per check. It only attempts to publish a package when the registry returns HTTP 404 for that version.
+
+If a run fails, inspect its logs and both package versions on npm. After a transient failure, rerun the failed jobs on the same tag with the original artifacts. A published version must match the tested package name, version and integrity and have provenance metadata before the workflow proceeds. Stop on any difference. If the archives need changes, release both packages under a new version and tag.

@@ -2,6 +2,12 @@
 
 Validate the Markdown, MDX, sidebar metadata and attachment bytes of a single documentation tree without Astro or a network connection. Node.js 24 or 26, ESM.
 
+Install the library directly if you use its ESM API. For the `docs-kit` command, install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) alone. It includes the matching version of core.
+
+```sh
+npm install --save-exact @anakonn/docs-core@0.1.1
+```
+
 ```js
 import { validateSource, selectContent } from '@anakonn/docs-core';
 

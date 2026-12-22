@@ -1,6 +1,6 @@
 {
   "name": "@anakonn/docs-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Write, check and preview local Markdown and restricted MDX with Astro and Starlight.",
   "keywords": [
     "documentation",

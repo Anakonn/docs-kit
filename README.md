@@ -13,7 +13,7 @@ Both packages use the same version. The CLI pins core exactly. Use the latest pa
 
 ## Try the example from source
 
-These commands work before the first npm release. Use pnpm 12.30.1 from the workspace manifest.
+Use pnpm 12.30.1 from the workspace manifest to build and run the included sample.
 
 ```sh
 git clone https://github.com/Anakonn/docs-kit.git
@@ -35,10 +35,10 @@ node packages/cli/dist/cli.js dev stop --root examples/ledger
 
 ## Use in a service repository
 
-After the 0.1.0 release is available on npm, install one development dependency. Add `/tmp/` to the repository's `.gitignore`.
+Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). Add `/tmp/` to the repository's `.gitignore`.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.1.0
+pnpm add -D -E @anakonn/docs-cli@0.1.1
 pnpm exec docs-kit init --service ledger --name Ledger --locale en
 pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
 pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"

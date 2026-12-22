@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   validate:
-    # The first registration of both names is a separate manual release.
+    # Both package names were registered manually at v0.1.0.
     if: github.repository == 'Anakonn/docs-kit' && github.event.created && !github.event.deleted && github.ref_name != 'v0.1.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -39,7 +39,7 @@ jobs:
   publish:
     needs: verify
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     environment: npm
     permissions:
       contents: read
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: '24.24.0'
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -62,11 +62,13 @@ jobs:
             file="anakonn-docs-$pkg-$version.tgz"
             name="@anakonn/docs-$pkg"
             hash="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
-            jq -e --arg name "$name" --arg version "$version" --arg hash "$hash" '
-              any(.[]; .name == $name and .version == $version and .integrity == $hash)
+            jq -e --arg name "$name" --arg version "$version" --arg file "$file" --arg hash "$hash" '
+              length == 2 and any(.[]; .name == $name and .version == $version and
+                .filename == $file and .integrity == $hash)
             ' manifest.json
             tar -xOf "$file" package/package.json | jq -e --arg version "$version" --arg name "$name" '
-              .name == $name and .version == $version and .publishConfig.access == "public" and
+              .name == $name and .version == $version and .private != true and .scripts == null and
+              .publishConfig.access == "public" and
               .repository.url == "git+https://github.com/Anakonn/docs-kit.git" and
               ($name == "@anakonn/docs-core" or .dependencies["@anakonn/docs-core"] == $version)'
           done
@@ -75,24 +77,54 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
+          npm --version
+          metadata() {
+            curl -sS --connect-timeout 10 --max-time 20 --retry 2 --retry-delay 3 \
+              -o package-info.json -w '%{http_code}' "$url"
+          }
           for pkg in core cli; do
             file="anakonn-docs-$pkg-$version.tgz"
-            hash="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            name="@anakonn/docs-$pkg"
+            hash=$(jq -er --arg name "$name" '.[] | select(.name == $name) | .integrity' manifest.json)
             url="https://registry.npmjs.org/@anakonn%2fdocs-$pkg/$version"
-            status=$(curl -sS --retry 3 -o package-info.json -w '%{http_code}' "$url")
+            status=$(metadata)
             case "$status" in
               404) npm publish "./$file" --registry=https://registry.npmjs.org/ --access public --ignore-scripts --provenance ;;
-              200) jq -e --arg hash "$hash" '.dist.integrity == $hash' package-info.json ;;
-              *) echo "Unexpected registry status $status" >&2; exit 1 ;;
+              200) echo "Checking previously published $name@$version" ;;
+              *) echo "::error::Unexpected registry status $status for $name"; exit 1 ;;
             esac
-            curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 4 "$url" -o package-info.json
-            jq -e --arg hash "$hash" '.dist.integrity == $hash and .dist.attestations.provenance.predicateType != null' package-info.json
+
+            # npm can acknowledge publication before the version and provenance are visible.
+            # Retry reads only. Never repeat a write or accept different bytes on a rerun.
+            deadline=$((SECONDS + 480))
+            while :; do
+              case "$status" in
+                200)
+                  jq -e --arg name "$name" --arg version "$version" --arg hash "$hash" '
+                    .name == $name and .version == $version and .dist.integrity == $hash
+                  ' package-info.json > /dev/null || { echo "::error::Mismatch for $name@$version"; exit 1; }
+                  if jq -e '.dist.attestations.provenance.predicateType == "https://slsa.dev/provenance/v1"' \
+                    package-info.json > /dev/null; then
+                    echo "Verified $name@$version integrity and provenance metadata"
+                    break
+                  fi ;;
+                404|429|5??|000) ;;
+                *) echo "::error::Unexpected registry status $status for $name"; exit 1 ;;
+              esac
+              if (( SECONDS >= deadline )); then
+                echo "::error::Timed out waiting for $name@$version provenance"
+                exit 1
+              fi
+              echo "Waiting for $name@$version metadata and provenance ($status)"
+              sleep 10
+              status=$(metadata) || status=000
+            done
           done
 
   install:
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,6 +133,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-kit-packages
+          path: ${{ runner.temp }}/verified
+          digest-mismatch: error
       - name: Install from the public registry without publishing permissions
         shell: bash
         run: |
@@ -108,5 +145,17 @@ jobs:
           dir=$(mktemp -d)
           echo '{"private":true,"type":"module"}' > "$dir/package.json"
           version="${GITHUB_REF_NAME#v}"
-          npm install --prefix "$dir" --ignore-scripts --save-exact "@anakonn/docs-cli@$version"
+          deadline=$((SECONDS + 480))
+          until npm install --prefix "$dir" --ignore-scripts --save-exact --no-fund --no-audit \
+            --prefer-online --fetch-retries=1 --fetch-retry-mintimeout=2000 \
+            --registry=https://registry.npmjs.org/ "@anakonn/docs-cli@$version"; do
+            if (( SECONDS >= deadline )); then exit 1; fi
+            echo "Waiting for both packages to resolve from the public registry"
+            sleep 15
+          done
+          jq -e --slurpfile expected "$RUNNER_TEMP/verified/manifest.json" '
+            .packages as $installed | $expected[0] | length == 2 and all(.[];
+              . as $pkg | $installed["node_modules/" + $pkg.name] |
+              .version == $pkg.version and .integrity == $pkg.integrity)
+          ' "$dir/package-lock.json"
           bash scripts/offline.sh node scripts/verify-install.mjs "$dir" "$version"

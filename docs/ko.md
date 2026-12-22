@@ -4,7 +4,7 @@
 
 ## 예제를 먼저 실행하기
 
-Node.js 24 또는 26의 최신 패치와 pnpm 12.30.1을 사용합니다. 아래 명령은 npm에 패키지가 등록되기 전에도 실행할 수 있습니다.
+Node.js 24 또는 26의 최신 패치와 pnpm 12.30.1을 사용합니다. 저장소에 포함된 예제를 빌드해 로컬에서 확인할 수 있습니다.
 
 ```sh
 git clone https://github.com/Anakonn/docs-kit.git
@@ -31,10 +31,10 @@ node packages/cli/dist/cli.js preview stop --root examples/ledger --audience pub
 
 ## 내 저장소에서 시작하기
 
-0.1.0이 npm에 등록된 후에는 서비스 저장소에 CLI 하나만 개발 의존성으로 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 작업 폴더인 `/tmp/`를 `.gitignore`에 추가합니다.
+서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 작업 폴더인 `/tmp/`를 `.gitignore`에 추가합니다.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.1.0
+pnpm add -D -E @anakonn/docs-cli@0.1.1
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko --write
 pnpm exec docs-kit doctor --lang ko

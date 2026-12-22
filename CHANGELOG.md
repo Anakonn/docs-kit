@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Publish both packages from a stable GitHub tag with npm Trusted Publishing and provenance. Verify the installed packages against the tested archives.
+- Document installation from the public registry, release checks and recovery after a partial publish. The CLI and library APIs are unchanged.
+
 ## 0.1.0
 
 - Introduced the ESM validation library and CLI, with versioned configuration and JSON result schemas.
