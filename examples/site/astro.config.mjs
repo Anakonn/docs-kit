@@ -10,7 +10,7 @@ export default defineConfig({
   trailingSlash: 'always',
   markdown: { processor: unified({ remarkPlugins: [stage.guard] }) },
   integrations: [
-    starlight({ title: 'Handbook', sidebar: stage.sidebar }),
+    starlight({ title: 'Handbook', sidebar: stage.sidebar, pagefind: stage.hasSearch ? undefined : false }),
     mdx({optimize:true}),
     stage.integration,
   ],

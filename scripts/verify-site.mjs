@@ -132,6 +132,25 @@ for (let i = 0; i < (mixed ? 1 : 2); i++) {
   if (paths) assert.deepEqual(paths, files);
   paths = files;
 }
+if (!mixed) {
+  // No indexable pages must also disable the Pagefind fallback to all HTML.
+  const local = structuredClone(original);
+  for (const page of local.pages) {
+    page.searchable = false;
+    const contents = Buffer.from(local.files.get(page.file)).toString('utf8');
+    local.files.set(page.file, Buffer.from(contents.replace(/^---\n/, '---\npagefind: false\n')));
+  }
+  const plan = pass(prepareSite(config, local, []));
+  const stage = pass(await stageSite(plan, { root }));
+  execFileSync(join(root, 'node_modules/.bin/astro'), ['build'], {
+    cwd: stage.root,
+    timeout: 120000,
+    env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
+  });
+  const dist = join(stage.root, 'dist');
+  assert(!existsSync(join(dist, 'pagefind')));
+  assert.equal(pass(await verifyOutput(plan, { root: dist })).indexed, 0);
+}
 assert.deepEqual(pass(await readLocalSite(root)), original);
 console.log(
   'Verified installed',

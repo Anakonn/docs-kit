@@ -100,5 +100,7 @@ export function loadStage(root = process.cwd()) {
       },
     },
   };
-  return { catalog, guard, sidebar: sidebar(catalog), integration };
+  // Without any data-pagefind-body element, Pagefind would index the entire site.
+  const hasSearch = catalog.pages.some((page) => page.searchable);
+  return { catalog, guard, sidebar: sidebar(catalog), integration, hasSearch };
 }
