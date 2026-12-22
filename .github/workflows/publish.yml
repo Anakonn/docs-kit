@@ -45,6 +45,8 @@ jobs:
   verify:
     needs: validate
     uses: ./.github/workflows/ci.yml
+    with:
+      release: true
 
   publish:
     needs: [validate, verify]

@@ -1,12 +1,20 @@
 # Release checks
 
+## Choose a verification run
+
+Branch pushes and pull requests run [Verify](../.github/workflows/ci.yml) on Linux x64 with Node 24 and 26. A newer commit supersedes an unfinished check for the same branch or pull request.
+
+To check Apple Silicon before a release, run **Verify** manually and select the macOS option. This runs only macOS arm64 with Node 24 and 26. Leaving the option off runs Linux. Manual checks are independent of pushes and do not publish packages.
+
+The release workflow requests both operating systems. Only the Linux Node 24 release job uploads the four archives and manifest for publication.
+
 ## Verify a candidate
 
 1. Set the same stable version in all four manifests. Keep the workspace root private and consumer dependencies on core at `workspace:*`.
 2. Use the pinned pnpm version and run `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm run build`, `pnpm run quality` and `pnpm test`.
 3. Run `pnpm run pack:all`. The [archive check](../scripts/pack.mjs) verifies the published file list, schemas, declarations, executable bit, shebang, template files, exact core dependency and SHA-512 integrity. Review `tmp/packages/manifest.json`.
 4. Run `pnpm run smoke`. Only the candidate packages come from a temporary, read-only loopback registry. The test starts a clean project per manager and combination. Verify the CLI, standalone site and mixed site with actual Pagefind searches.
-5. Require all [CI](../.github/workflows/ci.yml) jobs on macOS arm64 and Linux x64 with Node 24 and 26. Linux tests disable external networking after installation. The Ubuntu Node 24 job stores four verified archives and their manifest together.
+5. Confirm the Linux checks passed on the candidate commit. Linux tests disable external networking after installation. The release tag runs all four platform and Node combinations before publication.
 
 ## Publish a stable version
 
