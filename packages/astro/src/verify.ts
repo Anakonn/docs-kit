@@ -19,7 +19,11 @@ function inspect(bytes: Uint8Array) {
     if (node.tagName === 'nav' && attrs.get('class')?.split(/\s/).includes('sidebar')) sidebar = true;
     const ref =
       node.tagName === 'a' ? attrs.get('href') : node.tagName === 'img' ? attrs.get('src') : undefined;
-    if (ref) {
+    // Only the site theme can inline icons. Imported sources still pass the compiler guard.
+    if (
+      ref &&
+      !(node.tagName === 'img' && /^data:image\/(?:svg\+xml|png|gif|webp|jpeg)(?:;[^,]*)?,/i.test(ref))
+    ) {
       links.add(ref);
       if (sidebar) menu.add(ref);
     }

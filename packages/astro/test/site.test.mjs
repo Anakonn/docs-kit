@@ -232,6 +232,13 @@ test('output checks detect a removed heading, stale index and a missing Pagefind
   const output = build(stage.root);
   const html = join(output.root, 'docs/ledger/index.html');
   const original = readFileSync(html, 'utf8');
+  writeFileSync(
+    html,
+    original.replace('</body>', '<img alt="" src="data:image/svg+xml,%3Csvg%2F%3E"></body>'),
+  );
+  pass(await verifyOutput(current, output));
+  writeFileSync(html, original.replace('</body>', '<a href="data:text/plain,invalid">Link</a></body>'));
+  fail(await verifyOutput(current, output), 'link/unpublished');
   writeFileSync(html, original.replace('id="details"', 'id="changed"'));
   fail(await verifyOutput(current, output), 'link/fragment');
   writeFileSync(html, original);
