@@ -54,6 +54,9 @@ jobs:
           bun --version
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run build
+      - name: Validate English and Korean user guides
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
+        run: node packages/cli/dist/cli.js check --all --max-warnings 0
       - run: pnpm run quality
       - name: Test with only loopback networking
         if: runner.os == 'Linux'

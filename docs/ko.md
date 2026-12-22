@@ -1,5 +1,7 @@
 # Docs Kit 시작하기
 
+[사용자 안내](public/ko/index.md) · [English](public/en/index.md)
+
 서비스 저장소에서 문서를 쓰고 브라우저로 확인하는 도구입니다. `docs/internal/`에 개발자용 문서를 쓰고 `docs/public/en/`, `docs/public/ko/`처럼 언어별 폴더에 사용자용 문서를 씁니다. 각 폴더의 `_service.yaml`과 각 문서의 앞부분에 적은 정보로 메뉴를 만듭니다.
 
 ## 예제를 먼저 실행하기

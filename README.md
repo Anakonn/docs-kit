@@ -1,5 +1,7 @@
 # Docs Kit
 
+[User guides](https://github.com/Anakonn/docs-kit/blob/main/docs/public/en/index.md) · [한국어 사용 안내](https://github.com/Anakonn/docs-kit/blob/main/docs/public/ko/index.md)
+
 Write Markdown and restricted MDX next to the code they describe. Check every source file, review drafts in a local browser, then test a searchable static build of the published pages.
 
 [한국어 시작하기](docs/ko.md) · [Authoring rules](docs/content.md) · [CLI reference](docs/cli.md) · [Ledger example](examples/ledger) · [Changelog](CHANGELOG.md)

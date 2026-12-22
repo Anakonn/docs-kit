@@ -1,0 +1,7 @@
+name: 'Docs Kit'
+alias: 'Documentation'
+icon: book
+tagline: 'Make a searchable handbook from Markdown.'
+description: 'Write a guide, preview drafts and check the pages readers will see.'
+groups:
+  - { id: docs-kit, label: 'Docs Kit', order: 10 }

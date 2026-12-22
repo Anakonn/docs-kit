@@ -1,0 +1,7 @@
+name: 'Docs Kit'
+alias: '문서 작성 도구'
+icon: book
+tagline: '마크다운으로 검색할 수 있는 안내서를 만듭니다.'
+description: '안내서를 쓰고 초안을 확인한 뒤 독자에게 보일 문서를 검사합니다.'
+groups:
+  - { id: docs-kit, label: 'Docs Kit', order: 10 }
