@@ -164,6 +164,21 @@ test('malformed trees, special files, oversize blobs, missing roots and tamperin
     denied(await readSources([pin], scope, f.reader));
   }
 });
+test('reject a Git LFS pointer even when the tree size and blob ID match', async () => {
+  const f = fixture();
+  const file = f.files.get('file.pdf');
+  const pointer = Buffer.from(
+    'version https://git-lfs.github.com/spec/v1\noid sha256:' + '0'.repeat(64) + '\nsize 1048576\n',
+  );
+  file.size = pointer.length;
+  file.sha = createHash('sha1')
+    .update('blob ' + pointer.length + '\0')
+    .update(pointer)
+    .digest('hex');
+  f.blobs.set(file.sha, pointer);
+  denied(await readSources([pin], scope, f.reader));
+  assert(f.calls.includes('/git/blobs/' + file.sha));
+});
 test('HTTP limits, cancellation, transient retries and error redaction', async () => {
   for (const status of [401, 403, 404, 429]) {
     let hits = 0;

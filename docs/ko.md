@@ -34,7 +34,7 @@ node packages/cli/dist/cli.js preview stop --root examples/ledger --audience pub
 서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 작업 폴더인 `/tmp/`를 `.gitignore`에 추가합니다.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.2.0
+pnpm add -D -E @anakonn/docs-cli@0.2.1
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko --write
 pnpm exec docs-kit doctor --lang ko

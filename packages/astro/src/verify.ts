@@ -143,8 +143,7 @@ function validateFiles(plan: SitePlan, out: Output, issues: SiteIssue[]) {
 type SearchEntry = { languages: Record<string, { page_count: number; hash: string; wasm?: string }> };
 async function searchFiles(plan: SitePlan, root: string, out: Output, count: number) {
   const names = out.hashes;
-  if (count === 0)
-    return !Array.from(names.keys()).some((file) => /\.pf_(?:index|fragment|meta)$/.test(file));
+  if (count === 0) return !Array.from(names.keys()).some((file) => file.startsWith('pagefind/'));
   if (!names.has('pagefind/pagefind.js') || !names.has('pagefind/pagefind-entry.json')) return false;
   const entry = JSON.parse(
     await readFile(join(root, 'pagefind/pagefind-entry.json'), 'utf8'),

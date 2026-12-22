@@ -40,7 +40,7 @@ node packages/cli/dist/cli.js dev stop --root examples/ledger
 Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). Add `/tmp/` to the repository's `.gitignore`.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.2.0
+pnpm add -D -E @anakonn/docs-cli@0.2.1
 pnpm exec docs-kit init --service ledger --name Ledger --locale en
 pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
 pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"

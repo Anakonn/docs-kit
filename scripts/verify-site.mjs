@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -150,6 +150,10 @@ if (!mixed) {
   const dist = join(stage.root, 'dist');
   assert(!existsSync(join(dist, 'pagefind')));
   assert.equal(pass(await verifyOutput(plan, { root: dist })).indexed, 0);
+  mkdirSync(join(dist, 'pagefind'));
+  writeFileSync(join(dist, 'pagefind/pagefind-entry.json'), '{}');
+  const stale = await verifyOutput(plan, { root: dist });
+  assert(!stale.ok && stale.diagnostics.some((issue) => issue.ruleId === 'output/search'));
 }
 assert.deepEqual(pass(await readLocalSite(root)), original);
 console.log(

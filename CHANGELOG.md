@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Reject leftover Pagefind files when the site has no searchable pages. Exercise this case in an installed Starlight project.
+- Cover Git LFS pointers with matching Git metadata and document exact-version installation for the two site packages.
+- Publish all four packages through the verified tag workflow.
+
 ## 0.2.0
 
 - Add an optional GitHub reader with pinned commits, repository checks and bounded file selection.

@@ -1,5 +1,9 @@
 # @anakonn/docs-astro
 
+```sh
+npm install --save-dev --save-exact @anakonn/docs-astro@0.2.1
+```
+
 Build a site-owned Astro Starlight handbook with optional documentation from other repositories. The site controls routes, navigation, permanent exclusions and the presentation of published pages. The adapter is ESM for Node.js 24 or 26.
 
 Install `@anakonn/docs-astro` alongside the site's Astro and Starlight dependencies. The [standalone example](https://github.com/Anakonn/docs-kit/tree/main/examples/site) includes a complete Astro config, a site-owned home and a build script. No GitHub dependency or credential is needed when `sources` is empty.
