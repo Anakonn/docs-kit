@@ -55,7 +55,7 @@ export function context(root: string, config: Config, target: Target): Context {
     allowedLinks: config[audience]?.allowedLinks ?? [],
     repositoryFiles: audience === 'internal' ? (config.internal?.repositoryFiles ?? []) : [],
   };
-  const workspace = ['tmp/docs-kit', config.service, audience, locale].join('/');
+  const workspace = ['.wtmp/docs-kit', config.service, audience, locale].join('/');
   return { root, service: config.service, source, workspace, target: { audience, locale }, policy };
 }
 

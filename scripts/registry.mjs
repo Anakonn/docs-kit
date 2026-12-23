@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
-const root = new URL('../tmp/packages/', import.meta.url);
+const root = new URL('../.wtmp/packages/', import.meta.url);
 export const packages = JSON.parse(readFileSync(new URL('manifest.json', root)));
 assert.deepEqual(
   packages.map((pkg) => pkg.name),

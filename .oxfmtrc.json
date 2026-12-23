@@ -3,7 +3,7 @@
   "printWidth": 105,
   "ignorePatterns": [
     "**/dist/**",
-    "tmp/**",
+    ".wtmp/**",
     "pnpm-lock.yaml",
     "**/schemas/**",
     "examples/**",

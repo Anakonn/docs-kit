@@ -35,7 +35,7 @@ docs-kit check --all --reporter github
 
 Use `dev` on port 4322 and `preview` on 4323. Both run in the background on `127.0.0.1`. Specify another port from 1024 through 65535 at startup if a port is occupied. Each project, service, audience, locale and server kind has independent state. Stop an instance before changing its service ID or removing its config.
 
-Internal paths start at `/<service>/` and public paths at `/<locale>/<service>/`. The local build lives in `tmp/docs-kit/<service>/<audience>/<locale>/dist/`. Keep this workspace out of version control. On edit errors the live server retains the previous pages and shows a diagnostic. If `build/stale` appears, rerun `build` with the same target.
+Internal paths start at `/<service>/` and public paths at `/<locale>/<service>/`. The local build lives in `.wtmp/docs-kit/<service>/<audience>/<locale>/dist/`. Keep this workspace out of version control. On edit errors the live server retains the previous pages and shows a diagnostic. If `build/stale` appears, rerun `build` with the same target.
 
 ## Automation
 

@@ -13,7 +13,7 @@ import report from '@anakonn/docs-core/report.schema.json' with { type: 'json' }
 const schema = new Ajv2020().compile(report);
 export const bin = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 export const config = 'docs-kit.config.json';
-export const target = 'tmp/docs-kit/ledger/internal/ko';
+export const target = '.wtmp/docs-kit/ledger/internal/ko';
 export function run(root, args) {
   return spawnSync(process.execPath, [bin, ...args, '--root', root], {
     encoding: 'utf8',

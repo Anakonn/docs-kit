@@ -80,6 +80,8 @@ test('restricted MDX gallery, shared assets, tag search, draft filtering and las
   );
   const unreference = attachments(root);
   const report = invoke(root, ['build']);
+  assert.deepEqual(report.files, [target + '/dist']);
+  assert.equal(existsSync(join(root, 'tmp')), false);
   assert.deepEqual(report.targets[0].counts, { documents: 4, drafts: 1, assets: 3 });
   const out = join(root, report.files[0]);
   const assets = join(out, 'doc-assets');

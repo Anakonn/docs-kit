@@ -48,7 +48,7 @@ test('init plans three paths, creates a published root once and preserves existi
   assert.equal(invoke(root, ['check']).targets[0].counts.drafts, 0);
   assert.equal(invoke(root, [...initialize, '--write'], 1).diagnostics[0].ruleId, 'path/collision');
   assert.deepEqual(serial(), saved);
-  assert.equal(existsSync(join(root, 'tmp')), false);
+  assert.equal(existsSync(join(root, '.wtmp')), false);
 });
 
 test('new includes drafts and links in ordering and checks both file and route collisions', (t) => {
@@ -124,7 +124,7 @@ test('check --all is ordered, read-only and detects extra files while ignoring p
   );
   assert.deepEqual(invoke(root, opts), result);
   assert.deepEqual(bytes(), saved);
-  assert.equal(existsSync(join(root, 'tmp')), false);
+  assert.equal(existsSync(join(root, '.wtmp')), false);
   assert.equal(invoke(root, ['check', '--audience=public']).targets[0].locale, 'en');
   invoke(root, ['check', '--locale=en'], 2);
   writeFileSync(join(extra, 'index.md'), 'Unregistered');
@@ -165,7 +165,7 @@ test('usage errors are deterministic with no prompts, config loading or writes',
     writeFileSync(file, invalid);
     assert.equal(invoke(root, ['check'], 2).diagnostics[0].ruleId, 'config/invalid');
   }
-  assert.equal(existsSync(join(root, 'tmp')), false);
+  assert.equal(existsSync(join(root, '.wtmp')), false);
 });
 
 test('check annotates distinct files in sorted order, without emitting snippets or commands', (t) => {
@@ -205,7 +205,7 @@ test('source and output symlinks never redirect writes', (t) => {
   invoke(root, ['check'], 1);
   invoke(root, [...args, 'sub/escape.md'], 1);
   rmSync(link);
-  symlinkSync(dir, join(root, 'tmp'));
+  symlinkSync(dir, join(root, '.wtmp'));
   invoke(root, ['build'], 1);
   assert.deepEqual(readdirSync(dir), []);
 });

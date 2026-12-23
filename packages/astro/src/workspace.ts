@@ -54,6 +54,7 @@ const blocked = new Set([
   '.generated',
   '.astro',
   'tmp',
+  '.wtmp',
   '.npmrc',
   '.dev.vars',
 ]);

@@ -33,7 +33,7 @@ node packages/cli/dist/cli.js preview stop --root examples/ledger --audience pub
 
 ## 내 저장소에서 시작하기
 
-서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 작업 폴더인 `/tmp/`를 `.gitignore`에 추가합니다.
+서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 이 소스에서 빌드한 CLI는 `.wtmp/docs-kit/`를 사용하므로 `/.wtmp/`를 `.gitignore`에 추가합니다. npm에 배포된 0.3.0은 `tmp/docs-kit/`를 사용합니다. 서버를 시작하기 전에 `docs-kit doctor`로 설치된 버전의 작업 경로를 확인하고 Git에서 제외하세요.
 
 ```sh
 pnpm add -D -E @anakonn/docs-cli@0.3.0

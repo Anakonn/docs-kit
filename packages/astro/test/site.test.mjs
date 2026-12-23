@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import {
@@ -175,6 +175,18 @@ test('Starlight build, compiler guard, Pagefind, SHA links, shared and stale fil
     }
   }
   assert.deepEqual(readFileSync(home), before);
+});
+
+test('workspace files cannot enter a site through a local directory or a supplied file map', async (t) => {
+  mkdirSync('.wtmp', { recursive: true });
+  const dir = mkdtempSync('.wtmp/site-');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'public/.wtmp'), { recursive: true });
+  const path = 'public/.wtmp/debug.json';
+  writeFileSync(join(dir, path), '{}');
+  fail(await readLocalSite(dir), 'site/local');
+  const files = new Map(local.files).set(path, json({}));
+  fail(prepareSite(base, { ...local, files }), 'site/local');
 });
 
 test('local ownership and document collisions include unpublished paths', () => {

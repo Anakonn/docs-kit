@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
 import { kinds } from './workspace.mjs';
-const dest = resolve('tmp/packages');
+const dest = resolve('.wtmp/packages');
 mkdirSync(dest, { recursive: true });
 const files = ['LICENSE', 'README.md', 'NOTICE.md', 'package.json'];
 const required = {

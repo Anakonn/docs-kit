@@ -91,7 +91,11 @@ function addLocalFiles({ plan, issues, reserve }: Builder, local: LocalSite) {
     issues.push(issue('plan', 'site/home', 'Publish the local site home.', 'local', '/'));
   const selected = new Set(plan.catalog.pages.map((p) => p.file));
   for (const [file, data] of local.files) {
-    if (!safePath(file) || /^(?:\.|tmp\/|node_modules\/|dist\/)/.test(file)) {
+    if (
+      !safePath(file) ||
+      /^(?:\.|tmp\/|node_modules\/|dist\/)/.test(file) ||
+      file.split('/').includes('.wtmp')
+    ) {
       issues.push(issue('plan', 'site/local', 'Disallowed workspace input.'));
       continue;
     }

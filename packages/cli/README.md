@@ -16,6 +16,6 @@ npx docs-kit preview
 npx docs-kit preview stop
 ```
 
-Ignore `/tmp/` in your repository. Previews bind to `127.0.0.1` only. Builds exclude drafts. The CLI does not deploy or read other checkouts. See the [project documentation](https://github.com/Anakonn/docs-kit#readme) and [한국어 안내](https://github.com/Anakonn/docs-kit/blob/main/docs/ko.md).
+Run `npx docs-kit doctor` and ignore the workspace it reports. This source build uses `.wtmp/docs-kit/`. The published 0.3.0 release uses `tmp/docs-kit/`. Previews bind to `127.0.0.1` only. Builds exclude drafts. The CLI does not deploy or read other checkouts. See the [project documentation](https://github.com/Anakonn/docs-kit#readme) and [한국어 안내](https://github.com/Anakonn/docs-kit/blob/main/docs/ko.md).
 
 MIT
