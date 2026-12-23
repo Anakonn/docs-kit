@@ -39,10 +39,10 @@ node packages/cli/dist/cli.js dev stop --root examples/ledger
 
 ## Use in a service repository
 
-Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). This checkout uses `.wtmp/docs-kit/`. Add `/.wtmp/` to the repository's `.gitignore`. The published 0.3.0 CLI still uses `tmp/docs-kit/`. Run `docs-kit doctor` to check which path to ignore before starting a server.
+Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). The CLI stores builds and server state in `.wtmp/docs-kit/`. Add `/.wtmp/` to the repository's `.gitignore`. Run `pnpm exec docs-kit doctor` after initialization to check the selected workspace.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.3.0
+pnpm add -D -E @anakonn/docs-cli@0.3.1
 pnpm exec docs-kit init --service ledger --name Ledger --locale en
 pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
 pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"

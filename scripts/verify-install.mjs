@@ -1,7 +1,7 @@
 // Runs with outbound networking disabled on Linux CI after installation.
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { join } from 'node:path';
@@ -54,6 +54,8 @@ writeFileSync(sample, readFileSync(sample, 'utf8').replace('draft: true', 'draft
 run('new', 'pending', '--title', 'unpublishedexample', '--group', 'guides');
 assert.deepEqual(run('check', '--all').targets[0].counts, { documents: 3, drafts: 1, assets: 0 });
 const [dist] = run('build').files;
+assert.equal(dist, '.wtmp/docs-kit/ledger/internal/en/dist');
+assert.equal(existsSync(join(dir, 'tmp')), false);
 const { server } = run('preview', '--port', await port());
 try {
   const { origin } = new URL(server.url);
@@ -68,6 +70,7 @@ try {
   run('preview', 'stop');
 }
 assert.equal(run('preview', 'status').server.state, 'stopped');
+assert.equal(existsSync(join(dir, 'tmp')), false);
 console.log(
   'Installed CLI passed init, doctor, draft, MDX, build, preview, body + tag search and cleanup.',
 );

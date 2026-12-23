@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Store CLI builds, previews and server state under `.wtmp/docs-kit/`. Add `/.wtmp/` to the repository's `.gitignore` and rebuild after upgrading.
+- Prevent local workspace files from entering site output through directory scans or file maps.
+- Verify the installed CLI workspace with npm, pnpm and Bun.
+
 ## 0.3.0
 
 - Read public service trees at a single revision for the languages selected by the site.

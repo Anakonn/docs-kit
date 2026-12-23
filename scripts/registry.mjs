@@ -14,6 +14,16 @@ assert.deepEqual(
   kinds.map((k) => '@anakonn/docs-' + k),
 );
 export const version = packages[0].version;
+for (const [i, kind] of kinds.entries()) {
+  const source = JSON.parse(
+    readFileSync(new URL('../packages/' + kind + '/package.json', import.meta.url)),
+  );
+  assert.equal(
+    packages[i].version,
+    source.version,
+    'Stale archive for ' + kind + '. Run pnpm run pack:all.',
+  );
+}
 
 // A read-only, loopback-only registry fixture. It has no credentials and never
 // proxies requests. Other package names resolve against the public registry.

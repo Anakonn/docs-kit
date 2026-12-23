@@ -70,6 +70,9 @@ jobs:
         run: |
           node scripts/pack.mjs
           node scripts/smoke.mjs
+      - name: Check for a legacy workspace at the repository root
+        if: always()
+        run: test ! -e tmp && test ! -L tmp
       - name: Save the tested archives and manifest
         if: inputs.release && matrix.os == 'ubuntu-24.04' && matrix.node == 24
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

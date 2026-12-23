@@ -14,9 +14,11 @@ draft: false
 Linux x64 또는 macOS arm64에서 Node.js 24나 26을 사용합니다. 패키지 설정 파일이 있는 폴더에서 명령줄 도구를 설치하고 버전을 확인하세요.
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.3.0
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.1
 npx docs-kit --version
 ```
+
+빌드 결과와 미리보기 상태는 프로젝트 루트의 `.wtmp/docs-kit/`에 저장됩니다. 이 파일이 커밋되지 않도록 루트 `.gitignore`에 `/.wtmp/`를 추가하세요.
 
 ## Atlas 안내서 만들기
 
