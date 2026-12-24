@@ -4,6 +4,9 @@
   "ignorePatterns": [
     "**/dist/**",
     ".wtmp/**",
+    ".generated/**",
+    ".runtime/**",
+    "artifacts/packages/**",
     "pnpm-lock.yaml",
     "**/schemas/**",
     "examples/**",

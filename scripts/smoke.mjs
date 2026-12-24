@@ -1,15 +1,29 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { install, installPublic, managers, modes } from './install.mjs';
-import { version } from './registry.mjs';
+import { archives, kinds, version as release } from './workspace.mjs';
 
 function script(name) {
   return fileURLToPath(new URL(name, import.meta.url));
 }
+// Published and CI checks must use the exact previously verified archives.
+const expected = [
+  'manifest.json',
+  ...kinds.map((kind) => 'anakonn-docs-' + kind + '-' + release + '.tgz'),
+];
+if (
+  expected.some((name) => !existsSync(new URL(name, archives))) &&
+  !process.env.CI &&
+  process.argv[4] !== '--public'
+) {
+  for (const command of ['build', 'pack:all'])
+    execFileSync('pnpm', ['run', command], { stdio: 'inherit' });
+}
+const { install, installPublic, managers, modes } = await import('./install.mjs');
+const { version } = await import('./registry.mjs');
 const selection = process.argv[2] ?? 'all';
 const subset = process.argv[3] ?? 'all';
 for (const manager of selection === 'all' ? managers : [selection]) {

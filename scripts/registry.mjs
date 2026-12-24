@@ -1,13 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { kinds } from './workspace.mjs';
+import { archives as root, kinds } from './workspace.mjs';
 import { once } from 'node:events';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
-const root = new URL('../.wtmp/packages/', import.meta.url);
 export const packages = JSON.parse(readFileSync(new URL('manifest.json', root)));
 assert.deepEqual(
   packages.map((pkg) => pkg.name),
@@ -18,6 +17,10 @@ for (const [i, kind] of kinds.entries()) {
   const source = JSON.parse(
     readFileSync(new URL('../packages/' + kind + '/package.json', import.meta.url)),
   );
+  const { filename, integrity } = packages[i];
+  assert.equal(filename, 'anakonn-docs-' + kind + '-' + source.version + '.tgz');
+  const bytes = readFileSync(new URL(filename, root));
+  assert.equal(integrity, 'sha512-' + createHash('sha512').update(bytes).digest('base64'));
   assert.equal(
     packages[i].version,
     source.version,

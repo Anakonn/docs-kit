@@ -33,10 +33,10 @@ node packages/cli/dist/cli.js preview stop --root examples/ledger --audience pub
 
 ## 내 저장소에서 시작하기
 
-서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. CLI는 빌드 결과와 서버 상태를 `.wtmp/docs-kit/`에 저장합니다. 저장소 루트의 `.gitignore`에 `/.wtmp/`를 추가하고 초기화 후 `pnpm exec docs-kit doctor`로 작업 경로를 확인하세요.
+서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. 빌드 결과는 `.generated/docs-kit/`에, 서버 상태·로그·잠금은 `.runtime/docs-kit/`에 저장합니다. 루트 `.gitignore`에 `/.generated/`와 `/.runtime/`을 추가하세요. 서버가 실행 중일 때도 `.wtmp/`를 비울 수 있습니다. 업데이트 전에 기존 CLI로 서버를 종료하고 새 버전으로 다시 빌드하세요. 초기화 후 `pnpm exec docs-kit doctor`로 작업 경로를 확인하세요.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.3.2
+pnpm add -D -E @anakonn/docs-cli@0.3.3
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko --write
 pnpm exec docs-kit doctor --lang ko
@@ -56,7 +56,7 @@ CLI만 사용하는 프로젝트에서 0.3.1을 업데이트한 뒤에도 `pnpm 
 
 ```sh
 pnpm remove --lockfile-only @anakonn/docs-cli
-pnpm add -D -E @anakonn/docs-cli@0.3.2
+pnpm add -D -E @anakonn/docs-cli@0.3.3
 pnpm peers check
 ```
 

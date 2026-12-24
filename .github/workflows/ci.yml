@@ -69,6 +69,7 @@ jobs:
           DOCS_KIT_OFFLINE_TEST: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: |
           node scripts/pack.mjs
+          test ! -e .wtmp && test ! -L .wtmp
           node scripts/smoke.mjs
       - name: Check for a legacy workspace at the repository root
         if: always()
@@ -79,8 +80,8 @@ jobs:
         with:
           name: docs-kit-packages
           path: |
-            .wtmp/packages/anakonn-docs-*.tgz
-            .wtmp/packages/manifest.json
+            artifacts/packages/${{ github.ref_name }}/anakonn-docs-*.tgz
+            artifacts/packages/${{ github.ref_name }}/manifest.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7

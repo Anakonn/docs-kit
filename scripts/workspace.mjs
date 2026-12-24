@@ -1,6 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync } from 'node:fs';
+import { chmodSync, readFileSync } from 'node:fs';
 export const kinds = ['core', 'cli', 'astro', 'github'];
+export const { version } = JSON.parse(
+  readFileSync(new URL('../packages/core/package.json', import.meta.url)),
+);
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Expected a stable package version.');
+export const archives = new URL('../artifacts/packages/v' + version + '/', import.meta.url);
 if (import.meta.main) {
   const command = process.argv[2];
   for (const kind of kinds) {

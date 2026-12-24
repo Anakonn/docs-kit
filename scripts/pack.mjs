@@ -4,8 +4,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
-import { kinds } from './workspace.mjs';
-const dest = resolve('.wtmp/packages');
+import { fileURLToPath } from 'node:url';
+import { archives, kinds } from './workspace.mjs';
+const dest = fileURLToPath(archives);
 mkdirSync(dest, { recursive: true });
 const files = ['LICENSE', 'README.md', 'NOTICE.md', 'package.json'];
 const required = {

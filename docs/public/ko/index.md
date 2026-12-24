@@ -14,11 +14,11 @@ draft: false
 Linux x64 또는 macOS arm64에서 Node.js 24나 26을 사용합니다. 패키지 설정 파일이 있는 폴더에서 명령줄 도구를 설치하고 버전을 확인하세요.
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.3.2
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.3
 npx docs-kit --version
 ```
 
-빌드 결과와 미리보기 상태는 프로젝트 루트의 `.wtmp/docs-kit/`에 저장됩니다. 이 파일이 커밋되지 않도록 루트 `.gitignore`에 `/.wtmp/`를 추가하세요.
+빌드 결과는 `.generated/docs-kit/`에, 서버 상태·로그·잠금은 `.runtime/docs-kit/`에 저장합니다. 루트 `.gitignore`에 `/.generated/`와 `/.runtime/`을 추가하세요. 서버가 실행 중일 때도 `.wtmp/`를 비울 수 있습니다.
 
 ## Atlas 안내서 만들기
 

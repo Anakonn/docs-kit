@@ -14,11 +14,11 @@ draft: false
 Use Node.js 24 or 26 on Linux x64 or macOS arm64. In a folder with a package manifest, install the command line tool and check its version.
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.3.2
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.3
 npx docs-kit --version
 ```
 
-Builds and preview state go under `.wtmp/docs-kit/` at the project root. Add `/.wtmp/` to the root `.gitignore` to keep those files local.
+Build output lives in `.generated/docs-kit/`. Server state, logs and locks live in `.runtime/docs-kit/`. Ignore `/.generated/` and `/.runtime/` in Git. You can remove `.wtmp/` while servers are running.
 
 ## Create the Atlas handbook
 

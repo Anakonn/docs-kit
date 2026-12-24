@@ -94,7 +94,7 @@ function addLocalFiles({ plan, issues, reserve }: Builder, local: LocalSite) {
     if (
       !safePath(file) ||
       /^(?:\.|tmp\/|node_modules\/|dist\/)/.test(file) ||
-      file.split('/').includes('.wtmp')
+      file.split('/').some((part) => ['.wtmp', '.runtime', '.generated'].includes(part))
     ) {
       issues.push(issue('plan', 'site/local', 'Disallowed workspace input.'));
       continue;

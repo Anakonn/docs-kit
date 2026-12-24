@@ -6,6 +6,7 @@ import { inspect, read } from './files.js';
 import { handler } from './http.js';
 import { failure, diagnostic, Failure } from './model.js';
 import { filePath, log, identify, type Start } from './state.js';
+import { locked } from './lock.js';
 import { watch } from './watch.js';
 
 async function run(start: Start) {
@@ -46,7 +47,15 @@ async function run(start: Start) {
     if (controller.signal.aborted) return;
     writeFileSync(join(ctx.root, path), JSON.stringify(state), { flag: 'wx', mode: 0o600 });
     started = true;
+    // A missing control record must not leave a detached server occupying its port.
+    const guard = setInterval(() => {
+      if (!inspect(ctx.root, path)) close();
+    }, 500);
+    server.once('close', () => clearInterval(guard));
+    guard.unref();
+    const stopped = new Promise<void>((resolve) => server.once('close', resolve));
     process.send?.({ ready: true });
+    await stopped;
   } catch (error) {
     close();
     throw error;
@@ -54,7 +63,7 @@ async function run(start: Start) {
 }
 
 process.once('message', (start: Start) => {
-  void run(start).catch((error: unknown) => {
+  void locked(start.ctx, start.kind + '-listener', () => run(start)).catch((error: unknown) => {
     const { code, issues } = failure(error);
     process.send?.({ code, issues });
     process.exitCode = code;

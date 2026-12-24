@@ -24,6 +24,7 @@ async function doctor(ctx: Context, notes: string[]) {
   }
   ready(ctx);
   checkFolder(ctx.root, ctx.workspace);
+  checkFolder(ctx.root, ctx.runtime);
   const paths = [ctx.source + '/_service.yaml', ctx.source + '/index.md', ctx.source + '/index.mdx'];
   if (
     !inspect(ctx.root, paths[0])?.isFile() ||

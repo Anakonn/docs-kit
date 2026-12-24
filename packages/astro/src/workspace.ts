@@ -55,6 +55,7 @@ const blocked = new Set([
   '.astro',
   'tmp',
   '.wtmp',
+  '.runtime',
   '.npmrc',
   '.dev.vars',
 ]);

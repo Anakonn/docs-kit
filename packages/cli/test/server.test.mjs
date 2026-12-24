@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  appendFileSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { invoke, run, workspace, port, target, rebuild } from './helpers.mjs';
+import { invoke, run, workspace, port, runtime, rebuild } from './helpers.mjs';
 
 async function until(url, predicate) {
   const end = Date.now() + 60000;
@@ -22,6 +30,8 @@ test('server ownership, loopback handling, independent builds and recovery after
   const original = readFileSync(index);
   assert.equal(invoke(root, ['preview'], 2).diagnostics[0].ruleId, 'build/missing');
   invoke(root, ['build']);
+  const scratch = join(root, '.wtmp');
+  assert.equal(existsSync(scratch), false);
   const fixedPort = await port();
   const preview = invoke(root, ['preview', '--port', fixedPort]);
   const url = preview.server.url;
@@ -30,6 +40,13 @@ test('server ownership, loopback handling, independent builds and recovery after
   assert.equal(invoke(root, ['preview'], 2).diagnostics[0].ruleId, 'server/running');
   assert.equal(invoke(root, ['dev', '--port', fixedPort], 2).diagnostics[0].ruleId, 'server/port');
   const dev = invoke(root, ['dev', '--drafts', '--port', await port()]).server.url;
+  mkdirSync(scratch);
+  writeFileSync(join(scratch, 'diagnostic.txt'), 'disposable');
+  rmSync(scratch, { recursive: true });
+  for (const kind of ['dev', 'preview']) {
+    assert.equal(invoke(root, [kind, 'status']).server.state, 'running');
+  }
+  assert.equal((await fetch(url)).status, 200);
   assert.match(await html(dev), /\[초안\] 거래 취소/);
   assert.match(await html(dev + 'guides/reversal/'), /draftreversal/);
   assert.equal((await fetch(url + 'guides/reversal/')).status, 404);
@@ -65,7 +82,8 @@ test('server ownership, loopback handling, independent builds and recovery after
   await until(url, (s) => !s.notice);
   assert.match(await html(url), /newrevision/);
   assert.deepEqual(invoke(root, ['preview', 'status']).diagnostics, []);
-  const file = join(root, target, 'dev.json');
+  assert.equal(existsSync(scratch), false);
+  const file = join(root, runtime, 'dev.json');
   const ownership = readFileSync(file);
   try {
     writeFileSync(file, JSON.stringify({ ...JSON.parse(ownership), owner: 'another-owner' }));
@@ -79,4 +97,18 @@ test('server ownership, loopback handling, independent builds and recovery after
     for (const action of ['stop', 'status', 'stop'])
       assert.equal(invoke(root, [type, action]).server.state, 'stopped');
   }
+});
+
+test('a lost control record releases the preview port', async (t) => {
+  const root = workspace(t);
+  invoke(root, ['build']);
+  const fixed = await port();
+  const flags = ['preview', '--port', fixed];
+  const url = invoke(root, flags).server.url;
+  assert.ok(existsSync(join(root, runtime, 'preview-listener.lock')));
+  rmSync(join(root, runtime, 'preview.json'));
+  assert.equal(invoke(root, ['preview', 'stop']).server.state, 'stopped');
+  await assert.rejects(fetch(url, { signal: AbortSignal.timeout(2000) }));
+  assert.equal(invoke(root, flags).server.state, 'running');
+  assert.equal(invoke(root, ['preview', 'stop']).server.state, 'stopped');
 });

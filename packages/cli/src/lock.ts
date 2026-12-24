@@ -14,8 +14,14 @@ export function alive(pid: number) {
   }
 }
 
-export async function locked<T>(ctx: Context, kind: string, task: (dir: string) => Promise<T>) {
-  const dir = ensureDir(ctx.root, ctx.workspace);
+// Losing a control JSON file cannot prove that its listener has closed.
+export function listening(ctx: Context, kind: string) {
+  const path = ctx.runtime + '/' + kind + '-listener.lock';
+  return !!inspect(ctx.root, path) && alive(Number(read(ctx.root, path, 1024).toString().split(' ')[0]));
+}
+
+export async function locked<T>(ctx: Context, kind: string, task: () => Promise<T>) {
+  const dir = ensureDir(ctx.root, ctx.runtime);
   const name = kind + '.lock';
   const path = join(dir, name);
   const token = process.pid + ' ' + randomUUID();
@@ -33,7 +39,7 @@ export async function locked<T>(ctx: Context, kind: string, task: (dir: string) 
     throw error;
   }
   try {
-    return await task(dir);
+    return await task();
   } finally {
     if (inspect(dir, name)?.isFile() && read(dir, name, 1024).toString() === token) unlinkSync(path);
   }

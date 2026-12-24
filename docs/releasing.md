@@ -12,7 +12,7 @@ The release workflow requests both operating systems. Only the Linux Node 24 rel
 
 1. Set the same stable version in all four manifests. Keep the workspace root private and consumer dependencies on core at `workspace:*`.
 2. Use the pinned pnpm version and run `pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies`, `pnpm run build`, `pnpm run quality` and `pnpm test`.
-3. Run `pnpm run pack:all`. The [archive check](../scripts/pack.mjs) verifies the published file list, schemas, declarations, executable bit, shebang, template files, exact core dependency and SHA-512 integrity. Review `.wtmp/packages/manifest.json`.
+3. Run `pnpm run pack:all`. The [archive check](../scripts/pack.mjs) verifies the published file list, schemas, declarations, executable bit, shebang, template files, exact core dependency and SHA-512 integrity. Review `artifacts/packages/v<version>/manifest.json`. The release workflow downloads the tested candidate for this tag. It never repacks a missing candidate. Local smoke checks can prepare a missing manifest when CI is unset.
 4. Run `pnpm run smoke`. Only the candidate packages come from a temporary, read-only loopback registry. Each manager installs the CLI alone, the Astro adapter alone, a standalone site and a mixed site in separate projects. npm and pnpm reject peer conflicts without relying on workspace overrides. Check the adapter import and verify actual Pagefind searches in all three rendering scenarios.
 5. Confirm the Linux checks passed on the candidate commit. Linux tests disable external networking after installation. The release tag runs all four platform and Node combinations before publication.
 
@@ -40,7 +40,7 @@ Confirm all versions and their provenance on npm. Keep the workflow run URL, tag
 
 ## One-time name registration for 0.2.0
 
-The tag workflow checks all four archives and publishes and installs Core and CLI. For the two new names, download the same run's `docs-kit-packages` artifact to `.wtmp/packages/`. Verify the file names, archive contents, SHA-512 values, npm account and organization ownership. An authorized maintainer publishes the tested Astro and GitHub tarballs directly with `npm publish <archive> --ignore-scripts --access public`. Do not rebuild or claim automated provenance for either bootstrap publication.
+The tag workflow checks all four archives and publishes and installs Core and CLI. For the two new names, download the same run's `docs-kit-packages` artifact to `artifacts/packages/v<version>/`. Verify the file names, archive contents, SHA-512 values, npm account and organization ownership. An authorized maintainer publishes the tested Astro and GitHub tarballs directly with `npm publish <archive> --ignore-scripts --access public`. Do not rebuild or claim automated provenance for either bootstrap publication.
 
 Run `node scripts/smoke.mjs npm all --public` against that manifest. Confirm all registry digests. Register the two additional trusted publishers for the same workflow and environment. Validate each with a new approved patch tag within the [npm activation window](https://docs.npmjs.com/trusted-publishers/). That tag must exercise all four OIDC publications and the public installation matrix.
 

@@ -39,10 +39,10 @@ node packages/cli/dist/cli.js dev stop --root examples/ledger
 
 ## Use in a service repository
 
-Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). The CLI stores builds and server state in `.wtmp/docs-kit/`. Add `/.wtmp/` to the repository's `.gitignore`. Run `pnpm exec docs-kit doctor` after initialization to check the selected workspace.
+Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). Build output lives in `.generated/docs-kit/`. Server state, logs and locks live in `.runtime/docs-kit/`. Ignore `/.generated/` and `/.runtime/` in Git. You can remove `.wtmp/` while servers are running. Run `pnpm exec docs-kit doctor` after initialization to check the selected workspace.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.3.2
+pnpm add -D -E @anakonn/docs-cli@0.3.3
 pnpm exec docs-kit init --service ledger --name Ledger --locale en
 pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
 pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"
@@ -54,7 +54,7 @@ Edit `docs/internal/guides/refund.mdx`. Once the page is ready, set `draft: fals
 
 A service can have one internal locale and several independent public locales. Each has a published index, its own [menu](examples/ledger/docs/internal/_service.yaml) and its own attachments. [Configure the audiences](examples/ledger/docs-kit.config.json) before adding their source trees. `check --all` checks all declared targets and catches stray sources.
 
-The servers bind only to `127.0.0.1`. With dependencies installed, the authoring flow works offline. The CLI reads the selected repository and stages one target at a time under `.wtmp/docs-kit/`. Deployment, authentication and collecting other repositories belong to the consuming site.
+The servers bind only to `127.0.0.1`. With dependencies installed, the authoring flow works offline. The CLI reads the selected repository and stages one target at a time under `.generated/docs-kit/`. Deployment, authentication and collecting other repositories belong to the consuming site.
 
 ## Build an internal documentation site
 
@@ -70,7 +70,7 @@ Define a default language and a list of category labels in the site. Put each lo
 
 - [Core usage and types](packages/core/README.md) cover the in-memory `validateSource` and `selectContent` APIs. Snapshots include source text. Treat them as sensitive whenever the input is private.
 - [Config schema](packages/core/schemas/config-v1.schema.json) and [CLI report schema](packages/core/schemas/report-v1.schema.json) use JSON Schema 2020-12. Use `docs-kit check --all --reporter github` for file annotations.
-- Run `pnpm run build`, `pnpm run quality` and `pnpm test` for a local check. `pnpm run pack:all` produces four archives and a SHA-512 manifest under `.wtmp/packages/`. `pnpm run smoke` installs the archives in twelve fresh projects using a temporary loopback registry. npm and pnpm enforce strict peer dependency checks. Installation of third-party dependencies needs registry access.
+- Run `pnpm run build`, `pnpm run quality` and `pnpm test` for a local check. `pnpm run pack:all` produces four archives and a SHA-512 manifest under `artifacts/packages/v<version>/`. `pnpm run smoke` installs the archives in twelve fresh projects using a temporary loopback registry. npm and pnpm enforce strict peer dependency checks. Installation of third-party dependencies needs registry access.
 - See [release verification](docs/releasing.md) for the platform matrix, archive checks and publishing sequence.
 
 ## License

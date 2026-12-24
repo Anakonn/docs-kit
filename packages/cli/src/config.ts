@@ -55,8 +55,18 @@ export function context(root: string, config: Config, target: Target): Context {
     allowedLinks: config[audience]?.allowedLinks ?? [],
     repositoryFiles: audience === 'internal' ? (config.internal?.repositoryFiles ?? []) : [],
   };
-  const workspace = ['.wtmp/docs-kit', config.service, audience, locale].join('/');
-  return { root, service: config.service, source, workspace, target: { audience, locale }, policy };
+  const suffix = ['docs-kit', config.service, audience, locale].join('/');
+  const workspace = '.generated/' + suffix;
+  const runtime = '.runtime/' + suffix;
+  return {
+    root,
+    service: config.service,
+    source,
+    workspace,
+    runtime,
+    target: { audience, locale },
+    policy,
+  };
 }
 
 export function reload(ctx: Context) {

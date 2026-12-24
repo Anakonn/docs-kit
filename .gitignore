@@ -9,3 +9,5 @@ dist/
 *.tsbuildinfo
 
 .generated/
+/.runtime/
+/artifacts/packages/

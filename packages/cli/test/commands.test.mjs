@@ -205,7 +205,12 @@ test('source and output symlinks never redirect writes', (t) => {
   invoke(root, ['check'], 1);
   invoke(root, [...args, 'sub/escape.md'], 1);
   rmSync(link);
-  symlinkSync(dir, join(root, '.wtmp'));
-  invoke(root, ['build'], 1);
+  for (const folder of ['.runtime', '.generated']) {
+    const output = join(root, folder);
+    rmSync(output, { recursive: true, force: true });
+    symlinkSync(dir, output);
+    invoke(root, ['build'], 1);
+    rmSync(output);
+  }
   assert.deepEqual(readdirSync(dir), []);
 });

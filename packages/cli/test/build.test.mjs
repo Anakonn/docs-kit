@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
-import { workspace, port, invoke, target } from './helpers.mjs';
+import { workspace, port, invoke, target, runtime } from './helpers.mjs';
 import { loadConfig, context } from '../dist/config.js';
 import { edition } from '../dist/source.js';
 import { verifyOutput } from '../dist/verify.js';
@@ -147,7 +147,7 @@ test('render errors, stale locks and missing search outputs cannot replace the p
   const root = workspace(t);
   const out = join(root, invoke(root, ['build']).files[0]);
   const before = readFileSync(join(out, 'ledger/index.html'));
-  const guard = join(root, target, 'render.lock');
+  const guard = join(root, runtime, 'render.lock');
   writeFileSync(guard, process.pid + ' active');
   assert.equal(invoke(root, ['build'], 2).diagnostics[0].ruleId, 'build/locked');
   rmSync(guard);

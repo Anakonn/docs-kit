@@ -14,14 +14,14 @@ export function serverUrl(ctx: Context, port: number) {
 }
 export function identify(ctx: Context, kind: Kind) {
   return createHash('sha256')
-    .update(JSON.stringify([ctx.root, ctx.workspace, kind]))
+    .update(JSON.stringify([ctx.root, ctx.runtime, kind]))
     .digest('hex');
 }
 export function ownership(): never {
   fail('server/ownership', 'Cannot verify the owner of this server.');
 }
 export function filePath(ctx: Context, kind: Kind) {
-  return ctx.workspace + '/' + kind + '.json';
+  return ctx.runtime + '/' + kind + '.json';
 }
 
 export function state(ctx: Context, kind: Kind) {
@@ -45,7 +45,7 @@ export function state(ctx: Context, kind: Kind) {
 }
 
 export function logs(ctx: Context, kind: Kind) {
-  const path = ctx.workspace + '/' + kind + '.log';
+  const path = ctx.runtime + '/' + kind + '.log';
   if (!inspect(ctx.root, path)) return [];
   return read(ctx.root, path, 256 * 1024)
     .toString()
@@ -55,7 +55,7 @@ export function logs(ctx: Context, kind: Kind) {
 }
 
 export function log(ctx: Context, kind: Kind, message: string) {
-  const dir = ensureDir(ctx.root, ctx.workspace);
+  const dir = ensureDir(ctx.root, ctx.runtime);
   const lines = logs(ctx, kind);
   lines.push(new Date().toISOString() + ' ' + message.replaceAll(/[\r\n]/g, ' ').slice(0, 600));
   const temp = join(dir, '.' + randomUUID());

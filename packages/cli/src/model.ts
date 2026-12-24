@@ -25,6 +25,7 @@ export type Context = {
   root: string;
   source: string;
   workspace: string;
+  runtime: string;
   target: Target;
   service: string;
   policy: Input['policy'];

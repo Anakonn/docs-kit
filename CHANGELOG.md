@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Keep the rendered site in `.generated/docs-kit/` and server control records and locks in `.runtime/docs-kit/`. Stop servers with the previous CLI before upgrading, add both roots to your ignore files, then run `docs-kit build` again.
+- Keep preview and authoring servers usable when `.wtmp/` is removed. Release the port if a server loses its control record.
+- Put release tarballs and their manifest in `artifacts/packages/v<version>/` and verify the original release files in CI.
+
 ## 0.3.2
 
 - Use MDX 8.1.6 with Starlight 0.43 so new CLI and site installations satisfy the Markdown processor's peer requirements without workspace overrides.

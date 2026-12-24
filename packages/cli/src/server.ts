@@ -1,10 +1,10 @@
 import { fork } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { control, serverUrl, state, logs, ownership, type Start } from './state.js';
+import { filePath, control, serverUrl, state, logs, ownership, type Start } from './state.js';
 import type { Arguments } from './args.js';
 import { diagnostic, fail, Failure, type Context, type Kind, type Report } from './model.js';
 import { lastBuild, stale } from './build.js';
-import { locked } from './lock.js';
+import { locked, listening } from './lock.js';
 import { inspect } from './files.js';
 
 function launch(start: Start, signal: AbortSignal) {
@@ -63,6 +63,11 @@ async function startServer(start: Start, report: Report, signal: AbortSignal) {
   report.server = { state: 'running', url };
 }
 
+async function confirmClosed(ctx: Context, kind: Kind) {
+  for (let i = 0; i < 100 && listening(ctx, kind); i++) await delay(30);
+  if (listening(ctx, kind)) ownership();
+}
+
 async function manage(
   ctx: Context,
   kind: Kind,
@@ -74,6 +79,7 @@ async function manage(
   const entry = state(ctx, kind);
   if (args.action === 'logs') notes.push(...logs(ctx, kind));
   if (!entry) {
+    await confirmClosed(ctx, kind);
     if (args.action) {
       report.server = { state: 'stopped' };
       return;
@@ -94,9 +100,10 @@ async function manage(
   }
   if (args.action === 'stop') {
     await control(entry, true);
-    const path = ctx.workspace + '/' + kind + '.json';
+    const path = filePath(ctx, kind);
     for (let i = 0; i < 100 && inspect(ctx.root, path); i++) await delay(30);
     if (inspect(ctx.root, path)) ownership();
+    await confirmClosed(ctx, kind);
     report.server = { state: 'stopped' };
   } else {
     if (kind === 'preview') previewNotice(ctx, report);
@@ -112,7 +119,7 @@ export async function server(
   notes: string[],
   signal: AbortSignal,
 ) {
-  if (args.action && !inspect(ctx.root, ctx.workspace)) {
+  if (args.action && !inspect(ctx.root, ctx.runtime)) {
     report.server = { state: 'stopped' };
     return;
   }

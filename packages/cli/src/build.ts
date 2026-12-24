@@ -65,7 +65,8 @@ function recover(dir: string, folder: string) {
 }
 
 export async function render(ctx: Context, data: Edition, search: boolean, signal?: AbortSignal) {
-  return locked(ctx, 'render', async (dir) => {
+  return locked(ctx, 'render', async () => {
+    const dir = ensureDir(ctx.root, ctx.workspace);
     const folder = search ? 'dist' : 'live';
     recover(dir, folder);
     const temp = mkdtempSync(join(dir, '.stage-'));
