@@ -42,7 +42,7 @@ node packages/cli/dist/cli.js dev stop --root examples/ledger
 Install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) as a development dependency. It installs the matching version of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core). Build output lives in `.generated/docs-kit/`. Server state, logs and locks live in `.runtime/docs-kit/`. Ignore `/.generated/` and `/.runtime/` in Git. You can remove `.wtmp/` while servers are running. Run `pnpm exec docs-kit doctor` after initialization to check the selected workspace.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.3.3
+pnpm add -D -E @anakonn/docs-cli@0.3.4
 pnpm exec docs-kit init --service ledger --name Ledger --locale en
 pnpm exec docs-kit init --service ledger --name Ledger --locale en --write
 pnpm exec docs-kit new guides/refund.mdx --group guides --title "Request a refund"

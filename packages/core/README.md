@@ -5,7 +5,7 @@ Validate the Markdown, MDX, sidebar metadata and attachment bytes of a single do
 Install the library directly if you use its ESM API. For the `docs-kit` command, install [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli) alone. It includes the matching version of core.
 
 ```sh
-npm install --save-exact @anakonn/docs-core@0.3.3
+npm install --save-exact @anakonn/docs-core@0.3.4
 ```
 
 ```js

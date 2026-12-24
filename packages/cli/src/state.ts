@@ -1,7 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { inspect, read, ensureDir } from './files.js';
+import { readIfPresent, ensureDir } from './files.js';
 import { fail, type Context, type Kind, type Language } from './model.js';
 import { alive } from './lock.js';
 import { pageBase } from '@anakonn/docs-core/compiler';
@@ -26,8 +26,9 @@ export function filePath(ctx: Context, kind: Kind) {
 
 export function state(ctx: Context, kind: Kind) {
   const path = filePath(ctx, kind);
-  if (!inspect(ctx.root, path)) return;
-  const entry = JSON.parse(read(ctx.root, path, 2048).toString()) as State;
+  const bytes = readIfPresent(ctx.root, path, 2048);
+  if (!bytes) return;
+  const entry = JSON.parse(bytes.toString()) as State;
   if (
     entry.owner !== identify(ctx, kind) ||
     !Number.isInteger(entry.port) ||
@@ -46,12 +47,9 @@ export function state(ctx: Context, kind: Kind) {
 
 export function logs(ctx: Context, kind: Kind) {
   const path = ctx.runtime + '/' + kind + '.log';
-  if (!inspect(ctx.root, path)) return [];
-  return read(ctx.root, path, 256 * 1024)
-    .toString()
-    .split('\n')
-    .filter(Boolean)
-    .slice(-100);
+  const bytes = readIfPresent(ctx.root, path, 256 * 1024);
+  if (!bytes) return [];
+  return bytes.toString().split('\n').filter(Boolean).slice(-100);
 }
 
 export function log(ctx: Context, kind: Kind, message: string) {

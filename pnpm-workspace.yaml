@@ -32,4 +32,4 @@ minimumReleaseAgeExclude:
   - '@oxfmt/binding-win32-x64-msvc@0.84.0'
   - astro@7.5.3
   - oxfmt@0.84.0
-  - quality-kit@0.1.2
+  - quality-kit@0.1.3

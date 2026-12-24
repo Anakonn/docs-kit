@@ -1,6 +1,6 @@
 {
   "name": "@anakonn/docs-core",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Validate a service documentation tree and select a publishable snapshot.",
   "keywords": [
     "documentation",

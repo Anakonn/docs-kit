@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {
+import fs, {
   existsSync,
   mkdirSync,
   appendFileSync,
@@ -8,9 +8,11 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { listening } from '../dist/lock.js';
 import { invoke, run, workspace, port, runtime, rebuild } from './helpers.mjs';
 
 async function until(url, predicate) {
@@ -111,4 +113,38 @@ test('a lost control record releases the preview port', async (t) => {
   await assert.rejects(fetch(url, { signal: AbortSignal.timeout(2000) }));
   assert.equal(invoke(root, flags).server.state, 'running');
   assert.equal(invoke(root, ['preview', 'stop']).server.state, 'stopped');
+});
+
+test('a listener can release its lock between inspection and open', (t) => {
+  const root = workspace(t, false);
+  const path = join(root, runtime, 'preview-listener.lock');
+  mkdirSync(join(root, runtime), { recursive: true });
+  writeFileSync(path, process.pid + ' active');
+  const check = () => listening({ root, runtime }, 'preview');
+  assert.equal(check(), true);
+  const open = fs.openSync;
+  let denied = false;
+  const hook = t.mock.method(fs, 'openSync', (file, ...args) => {
+    if (file === path) {
+      if (denied) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+      rmSync(path);
+    }
+    return open(file, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.equal(check(), false);
+    assert.equal(existsSync(path), false);
+    writeFileSync(path, process.pid + ' active');
+    denied = true;
+    assert.throws(check, { code: 'EACCES' });
+  } finally {
+    hook.mock.restore();
+    syncBuiltinESMExports();
+  }
+  writeFileSync(path, '');
+  assert.equal(check(), true);
+  rmSync(path);
+  symlinkSync(join(root, 'package.json'), path);
+  assert.throws(check, (error) => error.issues[0].ruleId === 'path/invalid');
 });

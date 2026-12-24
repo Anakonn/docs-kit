@@ -14,7 +14,7 @@
     "@types/node": "26.6.12",
     "ajv": "8.20.0",
     "oxfmt": "0.84.0",
-    "quality-kit": "0.1.2",
+    "quality-kit": "0.1.3",
     "typescript": "7.1.2"
   },
   "engines": {

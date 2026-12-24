@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { inspect, read } from './files.js';
+import { inspect, readIfPresent } from './files.js';
 import { handler } from './http.js';
 import { failure, diagnostic, Failure } from './model.js';
 import { filePath, log, identify, type Start } from './state.js';
@@ -22,11 +22,7 @@ async function run(start: Start) {
     controller.abort();
     server.close();
     server.closeIdleConnections();
-    if (
-      started &&
-      inspect(ctx.root, path)?.isFile() &&
-      read(ctx.root, path, 2048).toString() === JSON.stringify(state)
-    ) {
+    if (started && readIfPresent(ctx.root, path, 2048)?.toString() === JSON.stringify(state)) {
       unlinkSync(join(ctx.root, path));
       log(ctx, kind, 'Stopped');
     }

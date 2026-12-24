@@ -5,7 +5,7 @@ Author, validate and preview Markdown and restricted MDX in one repository. Node
 Install the CLI as a development dependency. It brings in the exact matching release of [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core).
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.3.3
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.4
 npx docs-kit init --service ledger --name Ledger --locale en --write
 npx docs-kit new guides/refunds.mdx --group guides --title "Refunds"
 npx docs-kit check --all
@@ -24,7 +24,7 @@ If `pnpm peers check` still reports that MDX 8.2 expects `@astrojs/markdown-satt
 
 ```sh
 pnpm remove --lockfile-only @anakonn/docs-cli
-pnpm add -D -E @anakonn/docs-cli@0.3.3
+pnpm add -D -E @anakonn/docs-cli@0.3.4
 pnpm peers check
 ```
 

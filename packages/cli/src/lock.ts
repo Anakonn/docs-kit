@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ensureDir, inspect, read } from './files.js';
+import { ensureDir, inspect, readIfPresent } from './files.js';
 import { fail, type Context } from './model.js';
 
 export function alive(pid: number) {
@@ -14,10 +14,18 @@ export function alive(pid: number) {
   }
 }
 
+function inUse(lock: Buffer) {
+  const [pid, id] = lock.toString().split(' ');
+  // A partially written lock cannot establish that the target is free.
+  const owner = Number(pid);
+  return !id || !Number.isSafeInteger(owner) || owner <= 0 || alive(owner);
+}
+
 // Losing a control JSON file cannot prove that its listener has closed.
 export function listening(ctx: Context, kind: string) {
   const path = ctx.runtime + '/' + kind + '-listener.lock';
-  return !!inspect(ctx.root, path) && alive(Number(read(ctx.root, path, 1024).toString().split(' ')[0]));
+  const lock = readIfPresent(ctx.root, path, 1024);
+  return !!lock && inUse(lock);
 }
 
 export async function locked<T>(ctx: Context, kind: string, task: () => Promise<T>) {
@@ -26,9 +34,9 @@ export async function locked<T>(ctx: Context, kind: string, task: () => Promise<
   const path = join(dir, name);
   const token = process.pid + ' ' + randomUUID();
   const info = inspect(dir, name);
-  if (info) {
-    const [pid, id] = read(dir, name, 1024).toString().split(' ');
-    if (!id || alive(Number(pid))) fail('build/locked', 'Another operation owns this target.');
+  const existing = info && readIfPresent(dir, name, 1024);
+  if (info && existing) {
+    if (inUse(existing)) fail('build/locked', 'Another operation owns this target.');
     if (inspect(dir, name)?.ino === info.ino) unlinkSync(path);
   }
   try {
@@ -41,6 +49,6 @@ export async function locked<T>(ctx: Context, kind: string, task: () => Promise<
   try {
     return await task();
   } finally {
-    if (inspect(dir, name)?.isFile() && read(dir, name, 1024).toString() === token) unlinkSync(path);
+    if (readIfPresent(dir, name, 1024)?.toString() === token) unlinkSync(path);
   }
 }

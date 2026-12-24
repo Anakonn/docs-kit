@@ -1,10 +1,15 @@
 # Changelog
 
-## 0.3.3
+## 0.3.4
 
+- Handle a listener releasing its lock while `dev stop` or `preview stop` checks for shutdown. A partial lock still prevents a premature success.
 - Keep the rendered site in `.generated/docs-kit/` and server control records and locks in `.runtime/docs-kit/`. Stop servers with the previous CLI before upgrading, add both roots to your ignore files, then run `docs-kit build` again.
 - Keep preview and authoring servers usable when `.wtmp/` is removed. Release the port if a server loses its control record.
 - Put release tarballs and their manifest in `artifacts/packages/v<version>/` and verify the original release files in CI.
+
+## 0.3.3 (unpublished)
+
+- Release checks caught a race during server shutdown. Use 0.3.4 for the workspace changes.
 
 ## 0.3.2
 

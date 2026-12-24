@@ -77,12 +77,23 @@ export function checkFolder(root: string, workspace: string) {
 }
 
 export function read(root: string, path: string, limit: number, rule = 'source/limit') {
+  const data = readIfPresent(root, path, limit, rule);
+  if (!data) fail('runtime/unavailable', 'Cannot read the required file.', path);
+  return data;
+}
+
+// A worker can release its lock between lstat and open. Only absence is optional.
+export function readIfPresent(root: string, path: string, limit: number, rule = 'source/limit') {
   const info = inspect(root, path);
-  if (!info?.isFile()) fail('runtime/unavailable', 'Cannot read the required file.', path);
-  const fd = openSync(
-    join(root, path),
-    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-  );
+  if (!info) return;
+  if (!info.isFile()) fail('runtime/unavailable', 'Cannot read the required file.', path);
+  let fd: number;
+  try {
+    fd = openSync(join(root, path), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw error;
+  }
   try {
     const file = fstatSync(fd);
     if (!file.isFile() || file.ino !== info.ino || file.dev !== info.dev)
