@@ -52,7 +52,7 @@ jobs:
           npm --version
           pnpm --version
           bun --version
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies
       - run: pnpm run build
       - name: Validate English and Korean user guides
         if: matrix.os == 'ubuntu-24.04' && matrix.node == 24

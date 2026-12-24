@@ -11,9 +11,9 @@ The release workflow requests both operating systems. Only the Linux Node 24 rel
 ## Verify a candidate
 
 1. Set the same stable version in all four manifests. Keep the workspace root private and consumer dependencies on core at `workspace:*`.
-2. Use the pinned pnpm version and run `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm run build`, `pnpm run quality` and `pnpm test`.
+2. Use the pinned pnpm version and run `pnpm install --frozen-lockfile --ignore-scripts --strict-peer-dependencies`, `pnpm run build`, `pnpm run quality` and `pnpm test`.
 3. Run `pnpm run pack:all`. The [archive check](../scripts/pack.mjs) verifies the published file list, schemas, declarations, executable bit, shebang, template files, exact core dependency and SHA-512 integrity. Review `.wtmp/packages/manifest.json`.
-4. Run `pnpm run smoke`. Only the candidate packages come from a temporary, read-only loopback registry. The test starts a clean project per manager and combination. Verify the CLI, standalone site and mixed site with actual Pagefind searches.
+4. Run `pnpm run smoke`. Only the candidate packages come from a temporary, read-only loopback registry. Each manager installs the CLI alone, the Astro adapter alone, a standalone site and a mixed site in separate projects. npm and pnpm reject peer conflicts without relying on workspace overrides. Check the adapter import and verify actual Pagefind searches in all three rendering scenarios.
 5. Confirm the Linux checks passed on the candidate commit. Linux tests disable external networking after installation. The release tag runs all four platform and Node combinations before publication.
 
 ## Publish a stable version
@@ -34,7 +34,7 @@ The [tag workflow](../.github/workflows/publish.yml) requires a new `vX.Y.Z` tag
 
 1. The tag runs the full verification matrix and saves the tested archives.
 2. Only the publish job receives `id-token: write`. It checks all archives and the manifest before using npm OIDC to publish Core, CLI, Astro and GitHub in order. It checks each registry digest and waits for SLSA provenance metadata before continuing.
-3. A separate read-only job installs all three consumer combinations from the public registry. It compares installed versions and lockfile integrity values with the tested archives and runs offline CLI and site checks.
+3. A separate read-only job installs all four consumer combinations from the public registry. It compares installed versions and lockfile integrity values with the tested archives and runs offline CLI, adapter and site checks.
 
 Confirm all versions and their provenance on npm. Keep the workflow run URL, tag, commit and SHA-512 values with the release record.
 

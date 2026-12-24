@@ -8,15 +8,15 @@ import { registry, settings, version, packages } from './registry.mjs';
 const run = promisify(execFile);
 export const managers = ['npm', 'pnpm', 'bun'];
 
-export const modes = ['cli', 'site', 'mixed'];
+export const modes = ['cli', 'adapter', 'site', 'mixed'];
 export function fixturePackage(mode, release) {
   assert(modes.includes(mode));
-  if (mode === 'cli')
+  if (mode === 'cli' || mode === 'adapter')
     return {
-      name: 'sample-author',
+      name: 'sample-' + mode,
       private: true,
       type: 'module',
-      devDependencies: { '@anakonn/docs-cli': release },
+      devDependencies: { [mode === 'cli' ? '@anakonn/docs-cli' : '@anakonn/docs-astro']: release },
     };
   const site = JSON.parse(readFileSync(new URL('../examples/site/package.json', import.meta.url)));
   site.dependencies['@anakonn/docs-astro'] = release;
@@ -43,7 +43,11 @@ export async function install(manager, dir, { existing = false, mode = 'cli' } =
       NPM_CONFIG_FUND: 'false',
       NPM_CONFIG_UPDATE_NOTIFIER: 'false',
     };
-    const result = await run(manager, ['install', '--ignore-scripts'], {
+    // These projects have no workspace overrides or inherited lockfile.
+    const args = ['install', '--ignore-scripts'];
+    if (manager === 'pnpm') args.push('--strict-peer-dependencies');
+    if (manager === 'npm') args.push('--strict-peer-deps');
+    const result = await run(manager, args, {
       env,
       cwd: dir,
       timeout: 240000,
@@ -85,6 +89,7 @@ export async function installPublic(dir, mode) {
         [
           'install',
           '--ignore-scripts',
+          '--strict-peer-deps',
           '--no-audit',
           '--no-fund',
           '--prefer-online',

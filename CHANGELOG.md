@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- Use MDX 8.1.6 with Starlight 0.43 so new CLI and site installations satisfy the Markdown processor's peer requirements without workspace overrides.
+- Check the CLI and Astro adapter separately in fresh projects. Enforce strict peer dependency checks with npm and pnpm before publishing.
+
 ## 0.3.1
 
 - Store CLI builds, previews and server state under `.wtmp/docs-kit/`. Add `/.wtmp/` to the repository's `.gitignore` and rebuild after upgrading.

@@ -14,7 +14,7 @@ draft: false
 Use Node.js 24 or 26 on Linux x64 or macOS arm64. In a folder with a package manifest, install the command line tool and check its version.
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.3.1
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.2
 npx docs-kit --version
 ```
 

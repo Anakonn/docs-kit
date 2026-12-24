@@ -36,7 +36,7 @@ node packages/cli/dist/cli.js preview stop --root examples/ledger --audience pub
 서비스 저장소에는 [@anakonn/docs-cli](https://www.npmjs.com/package/@anakonn/docs-cli)를 개발 의존성으로 설치합니다. CLI가 같은 버전의 [@anakonn/docs-core](https://www.npmjs.com/package/@anakonn/docs-core)를 함께 설치합니다. Bun을 써도 CLI 실행에는 Node.js가 필요합니다. CLI는 빌드 결과와 서버 상태를 `.wtmp/docs-kit/`에 저장합니다. 저장소 루트의 `.gitignore`에 `/.wtmp/`를 추가하고 초기화 후 `pnpm exec docs-kit doctor`로 작업 경로를 확인하세요.
 
 ```sh
-pnpm add -D -E @anakonn/docs-cli@0.3.1
+pnpm add -D -E @anakonn/docs-cli@0.3.2
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko
 pnpm exec docs-kit init --service ledger --name 원장 --locale ko --lang ko --write
 pnpm exec docs-kit doctor --lang ko
@@ -49,6 +49,18 @@ pnpm exec docs-kit dev --drafts --lang ko
 - `new`로 만든 글은 초안입니다. `title`이 페이지 제목이므로 본문은 `##`로 시작하면 됩니다. `sidebar.group`은 [메뉴 설정](../examples/ledger/docs/internal/_service.yaml)의 그룹 ID를 사용합니다.
 - `--lang ko`는 도구의 안내 문구, `--locale ko`는 원문의 언어를 선택합니다. 내부와 공개 문서를 함께 관리할 때 공개 문서는 `--audience public`을 지정합니다.
 - 문서의 상대 링크는 원본 파일 이름을 사용합니다. 이미지는 `![영수증](../assets/receipt.png)`, PDF는 `[영수증](../assets/receipt.pdf)`처럼 연결합니다. [MDX 예제](../examples/ledger/docs/internal/guides/refund.mdx)에서 탭과 단계 표기를 볼 수 있습니다.
+
+### 이전 버전에서 업데이트하기
+
+CLI만 사용하는 프로젝트에서 0.3.1을 업데이트한 뒤에도 `pnpm peers check`에 MDX 8.2와 `@astrojs/markdown-satteri` 0.4의 충돌이 남을 수 있습니다. 이때는 잠금 파일을 유지한 채 CLI 항목만 다시 설치하세요.
+
+```sh
+pnpm remove --lockfile-only @anakonn/docs-cli
+pnpm add -D -E @anakonn/docs-cli@0.3.2
+pnpm peers check
+```
+
+직접 Astro 사이트를 관리한다면 [사이트용 설치 안내](../packages/astro/README.md)에 따라 Starlight 0.43과 MDX 8.1.6을 함께 설치하세요.
 
 ## 게시될 내용 확인하기
 

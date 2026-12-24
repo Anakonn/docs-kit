@@ -1,12 +1,21 @@
 # @anakonn/docs-astro
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-astro@0.3.1
+npm install --save-dev --save-exact @anakonn/docs-astro@0.3.2 astro@7.5.3 @astrojs/starlight@0.43.4 @astrojs/mdx@8.1.6 @astrojs/markdown-remark@7.4.0
 ```
 
 Build a site-owned Astro Starlight handbook with optional documentation from other repositories. The site controls routes, navigation, permanent exclusions and the presentation of published pages. The adapter is ESM for Node.js 24 or 26.
 
 Install `@anakonn/docs-astro` alongside the site's Astro and Starlight dependencies. The [standalone example](https://github.com/Anakonn/docs-kit/tree/main/examples/site) includes a complete Astro config, a site-owned home and a build script. No GitHub dependency or credential is needed when `sources` is empty.
+
+Starlight 0.43 uses `@astrojs/markdown-satteri` 0.4. Pin `@astrojs/mdx` to 8.1.6 in the site so the MDX integration uses that same line. MDX 8.2 requires 0.5. Astro 7.5 can keep its own version of the processor.
+
+For an existing pnpm site, run `pnpm peers check` after upgrading. If the lockfile still resolves MDX 8.2 under Starlight, constrain only that edge in the site's `pnpm-workspace.yaml` and run `pnpm install` again. Fresh installs using the versions above do not need this override.
+
+```yaml
+overrides:
+  '@astrojs/starlight@0.43.4>@astrojs/mdx': 8.1.6
+```
 
 ```js
 import { readFile } from 'node:fs/promises';

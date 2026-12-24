@@ -24,6 +24,8 @@ for (const manager of selection === 'all' ? managers : [selection]) {
       } else await install(manager, dir, { mode });
       const args = [process.execPath];
       if (mode === 'cli') args.push(script('./verify-install.mjs'), dir, version);
+      else if (mode === 'adapter')
+        args.push('--input-type=module', '-e', "import { loadStage } from '@anakonn/docs-astro';");
       else {
         for (const name of ['src', 'public', 'astro.config.mjs', 'docs-kit.site.json', 'tsconfig.json'])
           cpSync(script('../examples/site/' + name), join(dir, name), { recursive: true });

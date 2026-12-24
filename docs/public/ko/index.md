@@ -14,7 +14,7 @@ draft: false
 Linux x64 또는 macOS arm64에서 Node.js 24나 26을 사용합니다. 패키지 설정 파일이 있는 폴더에서 명령줄 도구를 설치하고 버전을 확인하세요.
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-cli@0.3.1
+npm install --save-dev --save-exact @anakonn/docs-cli@0.3.2
 npx docs-kit --version
 ```
 

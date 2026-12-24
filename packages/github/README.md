@@ -1,7 +1,7 @@
 # @anakonn/docs-github
 
 ```sh
-npm install --save-dev --save-exact @anakonn/docs-github@0.3.1
+npm install --save-dev --save-exact @anakonn/docs-github@0.3.2
 ```
 
 Read selected internal documentation from GitHub at pinned Git object IDs using Node.js 24 or 26. No checkout, project install or publishing credentials are required.
