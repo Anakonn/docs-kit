@@ -225,8 +225,8 @@ importers:
         specifier: 0.84.0
         version: 0.84.0(@astrojs/compiler-rs@0.6.0)
       quality-kit:
-        specifier: 0.1.1
-        version: 0.1.1(@astrojs/compiler-rs@0.6.0)
+        specifier: 0.1.2
+        version: 0.1.2(@astrojs/compiler-rs@0.6.0)
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -2703,8 +2703,8 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  quality-kit@0.1.1:
-    resolution: {integrity: sha512-GZX9B8U4Vb3Nk6uA3BTDOVSqXBUx3jPyUG7Q04NxCF+AizWgh7urbeOX1lApmuszJI1ZkJNqEY/TaI92qnTaPQ==}
+  quality-kit@0.1.2:
+    resolution: {integrity: sha512-1doRU2jxYk7XG8ud26BmdLUC5OIPQWrN1Sh+012RlCFYTW2J1LYqKYI3jWFD7t57pfoxr5D+WKtSR0fHM3gw1A==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -5523,7 +5523,7 @@ snapshots:
 
   property-information@7.2.0: {}
 
-  quality-kit@0.1.1(@astrojs/compiler-rs@0.6.0):
+  quality-kit@0.1.2(@astrojs/compiler-rs@0.6.0):
     dependencies:
       '@ast-grep/cli': 0.51.4
       ajv: 8.20.0
